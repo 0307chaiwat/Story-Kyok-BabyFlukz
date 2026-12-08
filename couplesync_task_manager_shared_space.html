@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoupleSync - ระบบติดตามงาน & พื้นที่สำหรับคู่รัก</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .kanban-col {
+            min-height: 280px;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .kanban-col.drag-over {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+            border-style: dashed;
+        }
+        .task-card {
+            cursor: grab;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: pan-y;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .task-card:active {
+            cursor: grabbing;
+        }
+        .task-card.dragging {
+            opacity: 0.45;
+            transform: scale(0.98);
+        }
+        .touch-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.9;
+            transform: rotate(2deg) scale(1.03);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-pink-200 selection:text-pink-900">
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- LOGIN & CREATE ACCOUNT SCREEN -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
+        <div class="bg-white/95 backdrop-blur-md p-6 sm:p-8 rounded-3xl shadow-xl border border-white max-w-lg w-full">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-gradient-to-tr from-blue-500 to-pink-500 rounded-2xl mx-auto flex items-center justify-center text-white shadow-lg mb-3">
+                    <i data-lucide="heart-handshake" class="w-8 h-8"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-800">CoupleSync</h1>
+                <p class="text-xs sm:text-sm text-slate-500">สร้างบัญชีโปรไฟล์ของคุณ & เชื่อมต่อพื้นที่กับแฟน</p>
+            </div>
+
+            <!-- Tabs: เข้าสู่ระบบ / สร้างบัญชีใหม่ -->
+            <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-2xl mb-5">
+                <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-800 shadow-sm transition-all">
+                    เข้าสู่ระบบ
+                </button>
+                <button type="button" id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 transition-all">
+                    สร้างบัญชีใหม่ (ใส่รูปได้)
+                </button>
+            </div>
+
+            <!-- TAB 1: EXISTING ACCOUNTS LIST -->
+            <div id="auth-panel-login" class="space-y-3 mb-5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 text-center">เลือกบัญชีเพื่อเข้าใช้งาน</p>
+                <div id="account-list-container" class="space-y-2.5">
+                    <!-- Populated dynamically by JS -->
+                </div>
+            </div>
+
+            <!-- TAB 2: CREATE NEW ACCOUNT WITH PROFILE PICTURE -->
+            <form id="auth-panel-register" onsubmit="handleCreateAccount(event)" class="hidden space-y-4 mb-5">
+                <!-- Profile Picture Upload -->
+                <div class="flex flex-col items-center">
+                    <label for="reg-avatar-input" class="relative group cursor-pointer">
+                        <div id="reg-avatar-preview" class="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-100 to-pink-100 border-2 border-dashed border-purple-300 flex flex-col items-center justify-center text-purple-500 overflow-hidden shadow-inner group-hover:border-purple-500 transition-all">
+                            <i data-lucide="camera" class="w-6 h-6 mb-0.5"></i>
+                            <span class="text-[10px] font-medium">ใส่รูปโปรไฟล์</span>
+                        </div>
+                        <div class="absolute bottom-0 right-0 w-7 h-7 bg-purple-600 text-white rounded-full flex items-center justify-center shadow-md border-2 border-white">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </div>
+                    </label>
+                    <input type="file" id="reg-avatar-input" accept="image/*" onchange="previewRegisterAvatar(event)" class="hidden">
+                    <span class="text-[11px] text-slate-400 mt-1.5">แตะที่วงกลมเพื่อเลือกรูปภาพของคุณ</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเล่น / ชื่อแสดงผล *</label>
+                        <input type="text" id="reg-name" required placeholder="เช่น นนท์, มายด์" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อผู้ใช้ (Username) *</label>
+                        <input type="text" id="reg-username" required placeholder="เช่น @non_dev" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">บทบาท / ช่องบัญชี</label>
+                    <select id="reg-role" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="userA">บัญชีฝั่งที่ 1 (ธีมสีฟ้า)</option>
+                        <option value="userB">บัญชีฝั่งที่ 2 (ธีมสีชมพู)</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-blue-600 to-pink-500 hover:opacity-95 text-white rounded-xl text-sm font-semibold shadow-md transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>สร้างบัญชีและเข้าสู่ระบบ</span>
+                </button>
+            </form>
+
+            <div class="text-xs text-slate-400 bg-slate-100/80 p-3 rounded-xl text-center">
+                💡 <b>ระบบสิทธิ์:</b> คุณสามารถสลับดู Dashboard ของแฟนได้ แต่จะอยู่ในโหมด <b>"ดูอย่างเดียว (Read-Only)"</b> ไม่สามารถแก้ไขหรือลากงานของแฟนได้
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION SHELL -->
+    <div id="main-app" class="hidden min-h-screen flex flex-col">
+        
+        <!-- TOP NAVBAR -->
+        <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+                <!-- Brand -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 bg-gradient-to-tr from-blue-500 to-pink-500 rounded-xl flex items-center justify-center text-white shadow-sm">
+                        <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                    </div>
+                    <span class="font-bold text-lg tracking-tight hidden sm:inline bg-gradient-to-r from-blue-600 to-pink-600 bg-clip-text text-transparent">CoupleSync</span>
+                </div>
+
+                <!-- Workspace Switcher (My Dashboard | Partner's Dashboard | Couple Together) -->
+                <nav class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/60 overflow-x-auto max-w-full">
+                    <button id="nav-my-board" onclick="switchWorkspace('me')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap bg-white text-slate-800 shadow-sm">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 text-blue-500"></i>
+                        <span>งานของฉัน</span>
+                    </button>
+                    <button id="nav-partner-board" onclick="switchWorkspace('partner')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
+                        <i data-lucide="eye" class="w-4 h-4 text-pink-500"></i>
+                        <span id="label-partner-name">งานของแฟน</span>
+                    </button>
+                    <button id="nav-together" onclick="switchWorkspace('together')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
+                        <i data-lucide="heart" class="w-4 h-4 text-rose-500 fill-rose-500"></i>
+                        <span>โหมดคู่กัน</span>
+                    </button>
+                </nav>
+
+                <!-- User Profile & Logout -->
+                <div class="flex items-center gap-2.5">
+                    <div id="header-user-avatar" class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-xs overflow-hidden border border-slate-200 shrink-0">
+                        น
+                    </div>
+                    <div class="hidden md:flex flex-col text-right">
+                        <span id="current-user-name" class="text-xs font-semibold text-slate-800">นนท์</span>
+                        <span class="text-[10px] text-emerald-600 font-medium flex items-center justify-end gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> ออนไลน์
+                        </span>
+                    </div>
+                    <button onclick="logout()" title="สลับบัญชี / ออกจากระบบ" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- READ-ONLY BANNER (Shown when viewing Partner's Dashboard) -->
+        <div id="readonly-banner" class="hidden bg-gradient-to-r from-pink-500 to-rose-500 text-white px-4 py-2 text-xs sm:text-sm text-center font-medium shadow-sm flex items-center justify-center gap-2">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            <span>คุณกำลังดู Dashboard ของ <b id="banner-partner-name">มายด์</b> ในโหมดดูอย่างเดียว (ไม่สามารถแก้ไข เพิ่ม หรือลากย้ายงานได้)</span>
+        </div>
+
+        <!-- MAIN CONTENT CONTAINER -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+            <!-- ========================================== -->
+            <!-- SECTION 1: TASK DASHBOARD (ME & PARTNER)   -->
+            <!-- ========================================== -->
+            <div id="section-tasks" class="space-y-6">
+                
+                <!-- Header & Add Task Action -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 id="workspace-title" class="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
+                            Dashboard งานของฉัน
+                        </h2>
+                        <p id="workspace-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">จัดการรายการงาน ติดตามความคืบหน้า และวางแผนรายวัน</p>
+                    </div>
+                    <div id="add-task-btn-wrapper">
+                        <button onclick="openTaskModal()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-sm font-medium shadow-md shadow-slate-900/10 flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>เพิ่มงานใหม่</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Stat Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Total Tasks -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">จำนวนงานทั้งหมด</p>
+                            <h3 id="stat-total" class="text-3xl font-bold text-slate-800 mt-1">0</h3>
+                            <p class="text-xs text-slate-400 mt-1">รายการในระบบ</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i data-lucide="layers" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+
+                    <!-- Pending / In-Progress Tasks -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-amber-500 uppercase tracking-wider">จำนวนงานที่ค้าง / กำลังทำ</p>
+                            <h3 id="stat-pending" class="text-3xl font-bold text-amber-600 mt-1">0</h3>
+                            <p class="text-xs text-slate-400 mt-1">ยังไม่เสร็จสมบูรณ์</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center">
+                            <i data-lucide="clock" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+
+                    <!-- Completed Tasks -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-emerald-500 uppercase tracking-wider">จำนวนงานที่เสร็จแล้ว</p>
+                            <h3 id="stat-completed" class="text-3xl font-bold text-emerald-600 mt-1">0</h3>
+                            <p id="stat-percent" class="text-xs text-emerald-600 font-medium mt-1">สำเร็จ 0%</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center">
+                            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOP ROW ABOVE TASK LIST: COUPLE CHAT NOTE (LEFT) + TASK CALENDAR (RIGHT) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                    
+                    <!-- LEFT (5 Cols): COMPACT COUPLE CHAT NOTE BOX -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                        <div class="px-4 py-2.5 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 border-b border-slate-200/70 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="message-circle-heart" class="w-4 h-4 text-pink-500"></i>
+                                <h3 class="font-bold text-xs sm:text-sm text-slate-800">กล่องโน้ต & แชทคู่รัก</h3>
+                            </div>
+                            <span id="cloud-sync-badge" class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Cloud Sync
+                            </span>
+                        </div>
+
+                        <!-- Chat Messages Area -->
+                        <div id="chat-messages" class="p-3 h-52 lg:flex-1 lg:min-h-[210px] lg:max-h-[250px] overflow-y-auto space-y-2 bg-slate-50/40">
+                            <!-- Messages populated by JS -->
+                        </div>
+
+                        <!-- Quick Stickers & Input -->
+                        <div class="p-2.5 bg-white border-t border-slate-100">
+                            <div class="flex items-center gap-1 mb-2 overflow-x-auto pb-0.5">
+                                <button type="button" onclick="sendQuickNote('สู้ๆ นะคนเก่ง ❤️')" class="text-[11px] bg-pink-50 hover:bg-pink-100 text-pink-600 px-2 py-0.5 rounded-full transition-colors whitespace-nowrap">สู้ๆ นะ ❤️ </button>
+                                <button type="button" onclick="sendQuickNote('อย่าลืมทานข้าวนะ 🍚')" class="text-[11px] bg-amber-50 hover:bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full transition-colors whitespace-nowrap">ทานข้าวด้วยนะ 🍚</button>
+                                <button type="button" onclick="sendQuickNote('คิดถึงที่สุดเลย 🥰')" class="text-[11px] bg-purple-50 hover:bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full transition-colors whitespace-nowrap">คิดถึงจัง 🥰 </button>
+                            </div>
+                            <form onsubmit="handleSendNote(event)" class="flex items-center gap-2">
+                                <input type="text" id="note-input" placeholder="พิมพ์โน้ตถึงแฟน..." class="flex-1 bg-slate-100 border-0 rounded-xl px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+                                <button type="submit" class="px-3.5 py-1.5 bg-gradient-to-r from-blue-500 to-pink-500 hover:opacity-90 text-white rounded-xl text-xs font-medium flex items-center gap-1 shadow-sm transition-all">
+                                    <span>ส่ง</span>
+                                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT (7 Cols): COMPACT TASK CALENDAR -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="calendar" class="w-4 h-4 text-blue-600"></i>
+                                    <h3 class="font-bold text-xs sm:text-sm text-slate-800">Task Calendar</h3>
+                                    <span id="calendar-month-year" class="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-lg">ธันวาคม 2026</span>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="changeMonth(-1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors">
+                                        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" onclick="resetToday()" class="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-slate-200 hover:bg-slate-100">
+                                        วันนี้
+                                    </button>
+                                    <button type="button" onclick="changeMonth(1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors">
+                                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Calendar Grid Header -->
+                            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
+                                <div class="text-rose-400">อา.</div>
+                                <div>จ.</div>
+                                <div>อ.</div>
+                                <div>พ.</div>
+                                <div>พฤ.</div>
+                                <div>ศ.</div>
+                                <div class="text-blue-400">ส.</div>
+                            </div>
+                            <!-- Calendar Days -->
+                            <div id="calendar-grid" class="grid grid-cols-7 gap-1">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- TASK LIST (TOP) & ALL TASK KANBAN BOARD (BOTTOM) -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-800 shadow-sm border border-slate-200/60 flex items-center gap-1.5">
+                                <i data-lucide="layout-list" class="w-4 h-4 text-blue-600"></i> Task List & All Task
+                            </span>
+                            <button type="button" onclick="openNotifyModal()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 flex items-center gap-1.5 transition-all">
+                                <i data-lucide="bell-ring" class="w-4 h-4"></i> ตั้งค่าแจ้งเตือน Bot
+                            </button>
+                        </div>
+
+                        <!-- Filter by Category -->
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">ประเภท:</span>
+                            <select id="filter-category" onchange="renderTasks()" class="text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="ALL">ทั้งหมด</option>
+                                <option value="งานประจำ">งานประจำ</option>
+                                <option value="ส่วนตัว">ส่วนตัว</option>
+                                <option value="การเงิน">การเงิน</option>
+                                <option value="สุขภาพ">สุขภาพ</option>
+                                <option value="เรียน/พัฒนาตัวเอง">เรียน/พัฒนาตัวเอง</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- COMBINED VIEW: TASK LIST (TOP) + ALL TASK KANBAN (BOTTOM) -->
+                    <div id="view-board" class="divide-y divide-slate-200">
+                        
+                        <!-- PART 1: TASK LIST TABLE (TOP) -->
+                        <div class="p-4 sm:p-5">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                                    <i data-lucide="list-checks" class="w-4 h-4 text-blue-600"></i>
+                                    <span>Task List (รายการงานทั้งหมด)</span>
+                                </h3>
+                                <span class="text-xs text-slate-400">เรียงตามลำดับงาน</span>
+                            </div>
+                            <div class="overflow-x-auto rounded-xl border border-slate-200/80">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                            <th class="py-3 px-3 text-center w-14">ลำดับ</th>
+                                            <th class="py-3 px-3">ชื่องาน</th>
+                                            <th class="py-3 px-3">ประเภทงาน</th>
+                                            <th class="py-3 px-3">ความสำคัญ</th>
+                                            <th class="py-3 px-3">สถานะ</th>
+                                            <th class="py-3 px-3">กำหนดเสร็จ</th>
+                                            <th class="py-3 px-3 w-36">ความคืบหน้า</th>
+                                            <th class="py-3 px-3 text-right w-20">จัดการ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="task-list-tbody" class="divide-y divide-slate-100 text-sm">
+                                        <!-- Populated by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- PART 2: ALL TASK KANBAN BOARD (BOTTOM) -->
+                        <div class="p-4 sm:p-5 bg-slate-50/40">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                                    <i data-lucide="kanban" class="w-4 h-4 text-purple-600"></i>
+                                    <span>All Task (ลากย้ายการ์ดเพื่อปรับความคืบหน้า)</span>
+                                </h3>
+                                <span class="text-xs text-slate-500 bg-white px-2.5 py-1 rounded-lg border border-slate-200">ลากวางข้ามช่องได้ทันที</span>
+                            </div>
+                            <div class="overflow-x-auto pb-2">
+                                <div class="grid grid-cols-5 gap-3.5 min-w-[1050px]" id="kanban-board">
+                                    <!-- Column 1: To-Do -->
+                                    <div class="bg-slate-100/90 rounded-2xl p-3 border border-slate-200/70 flex flex-col">
+                                        <div class="flex items-center justify-between mb-3 px-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                                                <h4 class="font-semibold text-xs sm:text-sm text-slate-700">To-Do (0%)</h4>
+                                            </div>
+                                            <span id="count-todo" class="text-xs font-bold bg-white text-slate-600 px-2 py-0.5 rounded-full shadow-sm">0</span>
+                                        </div>
+                                        <div id="col-todo" data-status="todo" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
+                                    </div>
+
+                                    <!-- Column 2: In Progress 30% -->
+                                    <div class="bg-sky-50/80 rounded-2xl p-3 border border-sky-200/70 flex flex-col">
+                                        <div class="flex items-center justify-between mb-3 px-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                                                <h4 class="font-semibold text-xs sm:text-sm text-sky-900">In Progress 30%</h4>
+                                            </div>
+                                            <span id="count-prog30" class="text-xs font-bold bg-white text-sky-600 px-2 py-0.5 rounded-full shadow-sm">0</span>
+                                        </div>
+                                        <div id="col-prog30" data-status="prog30" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
+                                    </div>
+
+                                    <!-- Column 3: In Progress 50% -->
+                                    <div class="bg-blue-50/80 rounded-2xl p-3 border border-blue-200/70 flex flex-col">
+                                        <div class="flex items-center justify-between mb-3 px-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                                                <h4 class="font-semibold text-xs sm:text-sm text-blue-900">In Progress 50%</h4>
+                                            </div>
+                                            <span id="count-prog50" class="text-xs font-bold bg-white text-blue-600 px-2 py-0.5 rounded-full shadow-sm">0</span>
+                                        </div>
+                                        <div id="col-prog50" data-status="prog50" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
+                                    </div>
+
+                                    <!-- Column 4: In Progress 80% -->
+                                    <div class="bg-indigo-50/80 rounded-2xl p-3 border border-indigo-200/70 flex flex-col">
+                                        <div class="flex items-center justify-between mb-3 px-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                                                <h4 class="font-semibold text-xs sm:text-sm text-indigo-900">In Progress 80%</h4>
+                                            </div>
+                                            <span id="count-prog80" class="text-xs font-bold bg-white text-indigo-600 px-2 py-0.5 rounded-full shadow-sm">0</span>
+                                        </div>
+                                        <div id="col-prog80" data-status="prog80" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
+                                    </div>
+
+                                    <!-- Column 5: Completed -->
+                                    <div class="bg-emerald-50/80 rounded-2xl p-3 border border-emerald-200/70 flex flex-col">
+                                        <div class="flex items-center justify-between mb-3 px-1">
+                                            <div class="flex items-center gap-2">
+                                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                                <h4 class="font-semibold text-xs sm:text-sm text-emerald-900">Completed (100%)</h4>
+                                            </div>
+                                            <span id="count-completed" class="text-xs font-bold bg-white text-emerald-600 px-2 py-0.5 rounded-full shadow-sm">0</span>
+                                        </div>
+                                        <div id="col-completed" data-status="completed" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ========================================== -->
+            <!-- SECTION 2: TOGETHER MODE (โหมดคู่กัน)       -->
+            <!-- ========================================== -->
+            <div id="section-together" class="hidden space-y-6">
+                
+                <!-- Couple Hero Banner (Anniversary & Birthdays) -->
+                <div class="bg-gradient-to-r from-rose-500 via-pink-500 to-purple-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+                    <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-medium mb-3">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>Our Special Space</span>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-bold">พื้นที่ความทรงจำ & กิจกรรมคู่รัก</h2>
+                            <p class="text-pink-100 text-sm mt-1">บันทึกวันสำคัญ แพลนสิ่งที่อยากทำด้วยกัน และเก็บภาพความประทับใจ</p>
+                        </div>
+
+                        <!-- Date Counters -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- Anniversary -->
+                            <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center">
+                                <div class="text-xs text-pink-100 flex items-center justify-center gap-1">
+                                    <i data-lucide="heart" class="w-3.5 h-3.5 fill-white"></i> วันครบรอบคบกัน
+                                </div>
+                                <div id="days-together" class="text-2xl font-bold mt-1">0 วัน</div>
+                                <div id="anniversary-countdown" class="text-[11px] text-pink-100 mt-0.5">อีก 0 วันจะครบรอบ</div>
+                            </div>
+                            <!-- Partner A Birthday -->
+                            <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center">
+                                <div class="text-xs text-pink-100 flex items-center justify-center gap-1">
+                                    <i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิดนนท์
+                                </div>
+                                <div id="bday-a-countdown" class="text-2xl font-bold mt-1">อีก 0 วัน</div>
+                                <div id="bday-a-date-label" class="text-[11px] text-pink-100 mt-0.5">15 พ.ค.</div>
+                            </div>
+                            <!-- Partner B Birthday -->
+                            <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center">
+                                <div class="text-xs text-pink-100 flex items-center justify-center gap-1">
+                                    <i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิดมายด์
+                                </div>
+                                <div id="bday-b-countdown" class="text-2xl font-bold mt-1">อีก 0 วัน</div>
+                                <div id="bday-b-date-label" class="text-[11px] text-pink-100 mt-0.5">22 ต.ค.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Edit Important Dates Button -->
+                    <div class="relative z-10 mt-4 pt-4 border-t border-white/20 flex justify-end">
+                        <button onclick="openDatesModal()" class="text-xs bg-white/20 hover:bg-white/30 px-3.5 py-1.5 rounded-xl font-medium flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> ตั้งค่าวันครบรอบ & วันเกิด
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Two Columns: Shared Activities Checklist & Photo Album -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <!-- Left 5 Cols: Shared Activities / Bucket List -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center">
+                                    <i data-lucide="list-todo" class="w-4 h-4"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-800">กิจกรรมที่ต้องทำร่วมกัน</h3>
+                            </div>
+                            <span id="shared-activity-progress" class="text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">0/0 สำเร็จ</span>
+                        </div>
+
+                        <!-- Add Activity Form -->
+                        <form onsubmit="handleAddSharedActivity(event)" class="flex gap-2 mb-4">
+                            <input type="text" id="shared-activity-input" placeholder="เพิ่มกิจกรรม เช่น ไปดูหนัง, เที่ยวทะเล..." required class="flex-1 bg-slate-100 border-0 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+                            <button type="submit" class="px-3.5 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-1">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </button>
+                        </form>
+
+                        <!-- Checklist Items -->
+                        <div id="shared-activities-list" class="space-y-2 flex-1 overflow-y-auto max-h-[380px]">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Right 7 Cols: Photo Memories Gallery -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                                    <i data-lucide="images" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-800">อัลบั้มรูปความทรงจำ</h3>
+                                    <p class="text-xs text-slate-400">บันทึกรูปภาพและเรื่องราวดีๆ ของเราสองคน</p>
+                                </div>
+                            </div>
+                            <button onclick="openPhotoModal()" class="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-sm transition-colors">
+                                <i data-lucide="camera" class="w-4 h-4"></i> เพิ่มรูปความทรงจำ
+                            </button>
+                        </div>
+
+                        <!-- Photo Grid -->
+                        <div id="photo-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODALS                                     -->
+    <!-- ========================================== -->
+
+    <!-- 1. ADD / EDIT TASK MODAL -->
+    <div id="task-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="task-modal-title" class="text-lg font-bold text-slate-800">เพิ่มงานใหม่</h3>
+                <button onclick="closeTaskModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleSaveTask(event)" class="space-y-4">
+                <input type="hidden" id="task-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่องาน *</label>
+                    <input type="text" id="task-title" required placeholder="ระบุรายละเอียดงาน..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภทงาน</label>
+                        <select id="task-category" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="งานประจำ">งานประจำ</option>
+                            <option value="ส่วนตัว">ส่วนตัว</option>
+                            <option value="การเงิน">การเงิน</option>
+                            <option value="สุขภาพ">สุขภาพ</option>
+                            <option value="เรียน/พัฒนาตัวเอง">เรียน/พัฒนาตัวเอง</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ความสำคัญ</label>
+                        <select id="task-priority" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="สูง">สูง (High)</option>
+                            <option value="ปานกลาง" selected>ปานกลาง (Medium)</option>
+                            <option value="ต่ำ">ต่ำ (Low)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">สถานะ & ความคืบหน้า</label>
+                        <select id="task-status" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="todo">To-Do (0%)</option>
+                            <option value="prog30">In Progress (30%)</option>
+                            <option value="prog50">In Progress (50%)</option>
+                            <option value="prog80">In Progress (80%)</option>
+                            <option value="completed">Completed (100%)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">กำหนดเสร็จ *</label>
+                        <input type="date" id="task-due" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white shadow-sm">บันทึกงาน</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. EDIT COUPLE DATES MODAL -->
+    <div id="dates-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-800">ตั้งค่าวันสำคัญของคู่เรา</h3>
+                <button onclick="closeDatesModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleSaveDates(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่เริ่มคบกัน (วันครบรอบ)</label>
+                    <input type="date" id="input-anniversary" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันเกิดนนท์</label>
+                    <input type="date" id="input-bday-a" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันเกิดมายด์</label>
+                    <input type="date" id="input-bday-b" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeDatesModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-rose-500 hover:bg-rose-600 text-white">บันทึกวันสำคัญ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. ADD PHOTO MEMORY MODAL -->
+    <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-800">เพิ่มรูปภาพความทรงจำ</h3>
+                <button onclick="closePhotoModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleSavePhoto(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เลือกรูปภาพจากเครื่อง *</label>
+                    <input type="file" id="photo-file-input" accept="image/*" required class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">แคปชั่น / ความทรงจำ *</label>
+                    <input type="text" id="photo-caption" required placeholder="เช่น เดทแรกที่คาเฟ่, ทริปเชียงใหม่..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่ถ่ายภาพ</label>
+                    <input type="date" id="photo-date" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closePhotoModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-purple-600 hover:bg-purple-700 text-white">บันทึกรูปภาพ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. BOT NOTIFICATION SETTINGS MODAL (TELEGRAM / LINE) -->
+    <div id="notify-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="bot" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800">ตั้งค่าแจ้งเตือน Bot เข้าแชท</h3>
+                </div>
+                <button onclick="closeNotifyModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                ระบบจะส่งแจ้งเตือนเข้ากลุ่มแชทอัตโนมัติเมื่อ: <br>
+                ✅ ฝ่ายใดฝ่ายหนึ่งทำงานเสร็จ <b>100%</b><br>
+                ⏰ งานใกล้ถึงกำหนดส่ง (Deadline) หรือใกล้ถึง <b>วันครบรอบ/วันเกิด</b>
+            </p>
+            <form onsubmit="handleSaveNotifySettings(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ช่องทางแจ้งเตือน</label>
+                    <select id="notify-provider" onchange="toggleNotifyFields()" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                        <option value="telegram">Telegram Bot API (ส่งตรงจากหน้าเว็บได้เลย)</option>
+                        <option value="line">LINE Messaging API / Webhook</option>
+                    </select>
+                </div>
+                <div id="notify-token-group">
+                    <label id="notify-token-label" class="block text-xs font-semibold text-slate-600 mb-1">Bot Token / Channel Access Token</label>
+                    <input type="text" id="notify-token" placeholder="เช่น 7123456789:AAHxxx..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                </div>
+                <div id="notify-chatid-group">
+                    <label id="notify-chatid-label" class="block text-xs font-semibold text-slate-600 mb-1">Chat ID / Group ID</label>
+                    <input type="text" id="notify-chat-id" placeholder="เช่น -1001234567890" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                </div>
+                <div id="notify-webhook-group" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Webhook URL (เช่น Make / Zapier / Google Apps Script)</label>
+                    <input type="url" id="notify-webhook-url" placeholder="https://hook.eu2.make.com/..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                    <p class="text-[11px] text-slate-400 mt-1">แนะนำใช้ Webhook (เช่น Make/Apps Script) เพื่อส่งเข้า LINE ได้โดยไม่ติดข้อจำกัด CORS ของเบราว์เซอร์</p>
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="notify-enabled" class="w-4 h-4 rounded text-emerald-600">
+                    <label for="notify-enabled" class="text-xs font-medium text-slate-700">เปิดใช้งานการแจ้งเตือนอัตโนมัติ (งานเสร็จ / แชท / เพิ่มรูป)</label>
+                </div>
+                <div class="pt-3 flex items-center justify-between gap-2 border-t border-slate-100">
+                    <button type="button" onclick="testBotNotification()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                        ทดสอบส่งข้อความ
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeNotifyModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">ปิด</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">บันทึกการตั้งค่า</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- FIREBASE CLOUD SYNC MODULE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'couple-sync-default';
+        let db = null;
+        let auth = null;
+        let isCloudReady = false;
+
+        async function initCloudSync() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    isCloudReady = true;
+                    const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'couple_workspace', 'main_state');
+
+                    // Listen for real-time updates across devices
+                    onSnapshot(sharedDocRef, (snapshot) => {
+                        if (snapshot.exists()) {
+                            const data = snapshot.data();
+                            if (data.users) window.users = data.users;
+                            if (data.tasks) window.tasks = data.tasks;
+                            if (data.notes) window.notes = data.notes;
+                            if (data.coupleDates) window.coupleDates = data.coupleDates;
+                            if (data.sharedActivities) window.sharedActivities = data.sharedActivities;
+                            if (data.photoMemories) window.photoMemories = data.photoMemories;
+                            if (data.notifyConfig) window.notifyConfig = data.notifyConfig;
+
+                            renderAccountList();
+                            if (window.currentUser) {
+                                updateHeaderProfileUI();
+                                window.renderTasks();
+                                window.renderNotes();
+                                window.renderTogetherMode();
+                            }
+                        } else {
+                            window.syncToCloud();
+                        }
+                    }, (err) => {
+                        console.warn("Cloud listener warning:", err);
+                    });
+                }
+            } catch (e) {
+                console.warn("Running in local session mode:", e);
+            }
+        }
+
+        window.syncToCloud = async function() {
+            if (!isCloudReady || !db || !auth?.currentUser) return;
+            try {
+                const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'couple_workspace', 'main_state');
+                await setDoc(sharedDocRef, {
+                    users: window.users,
+                    tasks: window.tasks,
+                    notes: window.notes,
+                    coupleDates: window.coupleDates,
+                    sharedActivities: window.sharedActivities,
+                    photoMemories: window.photoMemories,
+                    notifyConfig: window.notifyConfig,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+            } catch (e) {
+                console.error("Failed to sync to cloud:", e);
+            }
+        };
+
+        initCloudSync();
+    </script>
+
+    <script>
+        // --- 1. APPLICATION STATE ---
+        window.users = {
+            userA: { id: 'userA', name: 'นนท์', username: '@non_dev', short: 'น', avatar: '', color: 'blue' },
+            userB: { id: 'userB', name: 'มายด์', username: '@mind_design', short: 'ม', avatar: '', color: 'pink' }
+        };
+
+        window.currentUser = null;    // 'userA' or 'userB'
+        let activeWorkspace = 'me';   // 'me', 'partner', 'together'
+        let currentCalendarDate = new Date(2026, 11, 8); // Dec 2026
+        let pendingRegisterAvatar = '';
+
+        const statusMeta = {
+            todo: { label: 'To-Do', progress: 0, badgeClass: 'bg-slate-100 text-slate-700', barClass: 'bg-slate-400' },
+            prog30: { label: 'In Progress 30%', progress: 30, badgeClass: 'bg-sky-100 text-sky-700', barClass: 'bg-sky-500' },
+            prog50: { label: 'In Progress 50%', progress: 50, badgeClass: 'bg-blue-100 text-blue-700', barClass: 'bg-blue-600' },
+            prog80: { label: 'In Progress 80%', progress: 80, badgeClass: 'bg-indigo-100 text-indigo-700', barClass: 'bg-indigo-600' },
+            completed: { label: 'Completed', progress: 100, badgeClass: 'bg-emerald-100 text-emerald-700', barClass: 'bg-emerald-500' }
+        };
+
+        // Initial Mock Tasks
+        window.tasks = [
+            { id: 't1', owner: 'userA', title: 'สรุปรายงานยอดขายประจำเดือน', category: 'งานประจำ', priority: 'สูง', status: 'prog80', dueDate: '2026-12-10' },
+            { id: 't2', owner: 'userA', title: 'โอนเงินออมเข้าบัญชีคู่รัก', category: 'การเงิน', priority: 'สูง', status: 'completed', dueDate: '2026-12-05' },
+            { id: 't3', owner: 'userA', title: 'จองร้านอาหารวันครบรอบ', category: 'ส่วนตัว', priority: 'ปานกลาง', status: 'prog30', dueDate: '2026-12-14' },
+            { id: 't4', owner: 'userA', title: 'วิ่งออกกำลังกาย 5 กม.', category: 'สุขภาพ', priority: 'ต่ำ', status: 'todo', dueDate: '2026-12-09' },
+            { id: 't5', owner: 'userB', title: 'ออกแบบแบนเนอร์โปรโมชั่นปีใหม่', category: 'งานประจำ', priority: 'สูง', status: 'prog50', dueDate: '2026-12-11' },
+            { id: 't6', owner: 'userB', title: 'เตรียมของขวัญวันเกิดแฟน', category: 'ส่วนตัว', priority: 'สูง', status: 'prog80', dueDate: '2026-12-15' },
+            { id: 't7', owner: 'userB', title: 'เรียนคอร์ส UX/UI บทที่ 4', category: 'เรียน/พัฒนาตัวเอง', priority: 'ปานกลาง', status: 'completed', dueDate: '2026-12-04' }
+        ];
+
+        // Couple Notes Chat
+        window.notes = [
+            { id: 'n1', sender: 'userA', text: 'วันนี้ประชุมบ่าย 2 เสร็จแล้วเดี๋ยวโทรหานะครับ ❤️', time: '10:15' },
+            { id: 'n2', sender: 'userB', text: 'โอเคค่า ตั้งใจทำงานนะคนเก่ง อย่าลืมทานข้าวเที่ยงด้วยนะ 🍱', time: '10:18' },
+            { id: 'n3', sender: 'userA', text: 'รับทราบครับผม! เย็นนี้เจอกันนะ 🥰', time: '10:20' }
+        ];
+
+        // Couple Special Dates
+        window.coupleDates = {
+            anniversary: '2024-02-14',
+            bdayA: '1998-05-15',
+            bdayB: '1999-10-22'
+        };
+
+        // Shared Activities Checklist
+        window.sharedActivities = [
+            { id: 'sa1', title: 'ไปดูหนังรอบดึกด้วยกันสุดสัปดาห์นี้', done: true },
+            { id: 'sa2', title: 'ทริปแคมป์ปิ้งดูดาวที่เขาใหญ่', done: false },
+            { id: 'sa3', title: 'ทำอาหารเย็นกินด้วยกันที่ห้อง', done: false },
+            { id: 'sa4', title: 'วิ่งมาราธอนระยะ 10K คู่กัน', done: false }
+        ];
+
+        // Photo Memories
+        window.photoMemories = [
+            {
+                id: 'pm1',
+                url: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=800&q=80',
+                caption: 'เดินเล่นริมทะเลตอนพระอาทิตย์ตก 🌅',
+                date: '2026-11-20'
+            },
+            {
+                id: 'pm2',
+                url: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=800&q=80',
+                caption: 'เดทที่คาเฟ่ร้านโปรด ☕🍰',
+                date: '2026-12-01'
+            }
+        ];
+
+        // Bot Notification Config
+        window.notifyConfig = {
+            provider: 'telegram',
+            token: '',
+            chatId: '',
+            webhookUrl: '',
+            enabled: false
+        };
+
+        // --- 2. AUTHENTICATION, ACCOUNT CREATION & NAVIGATION ---
+        function renderAvatarHtml(user, sizeClasses = 'w-12 h-12 text-lg') {
+            const bgClass = user.color === 'pink' ? 'bg-pink-500' : 'bg-blue-500';
+            if (user.avatar) {
+                return `<img src="${user.avatar}" alt="${user.name}" class="${sizeClasses} rounded-full object-cover shadow-sm border-2 border-white">`;
+            }
+            return `<div class="${sizeClasses} rounded-full ${bgClass} text-white flex items-center justify-center font-bold shadow-sm">${user.short}</div>`;
+        }
+
+        function renderAccountList() {
+            const container = document.getElementById('account-list-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            ['userA', 'userB'].forEach(uid => {
+                const u = window.users[uid];
+                const isPink = u.color === 'pink';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => loginAs(uid);
+                btn.className = `w-full p-3.5 rounded-2xl border-2 ${isPink ? 'border-pink-100 hover:border-pink-500 bg-pink-50/50 hover:bg-pink-50' : 'border-blue-100 hover:border-blue-500 bg-blue-50/50 hover:bg-blue-50'} transition-all flex items-center justify-between group text-left`;
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        ${renderAvatarHtml(u, 'w-12 h-12 text-lg')}
+                        <div>
+                            <div class="font-semibold text-slate-800 ${isPink ? 'group-hover:text-pink-600' : 'group-hover:text-blue-600'} transition-colors">${u.name}</div>
+                            <div class="text-xs text-slate-500">รหัส: ${u.username} • แก้ไขงานตัวเองได้</div>
+                        </div>
+                    </div>
+                    <i data-lucide="arrow-right" class="w-5 h-5 ${isPink ? 'text-pink-400' : 'text-blue-400'} group-hover:translate-x-1 transition-transform"></i>
+                `;
+                container.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        function switchAuthTab(tab) {
+            const loginTab = document.getElementById('auth-tab-login');
+            const regTab = document.getElementById('auth-tab-register');
+            const loginPanel = document.getElementById('auth-panel-login');
+            const regPanel = document.getElementById('auth-panel-register');
+
+            if (tab === 'login') {
+                loginTab.classList.add('bg-white', 'text-slate-800', 'shadow-sm', 'font-semibold');
+                loginTab.classList.remove('text-slate-500');
+                regTab.classList.remove('bg-white', 'text-slate-800', 'shadow-sm', 'font-semibold');
+                regTab.classList.add('text-slate-500');
+                loginPanel.classList.remove('hidden');
+                regPanel.classList.add('hidden');
+            } else {
+                regTab.classList.add('bg-white', 'text-slate-800', 'shadow-sm', 'font-semibold');
+                regTab.classList.remove('text-slate-500');
+                loginTab.classList.remove('bg-white', 'text-slate-800', 'shadow-sm', 'font-semibold');
+                loginTab.classList.add('text-slate-500');
+                regPanel.classList.remove('hidden');
+                loginPanel.classList.add('hidden');
+            }
+        }
+
+        function previewRegisterAvatar(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxSize = 200;
+                    let w = img.width, h = img.height;
+                    if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
+                    else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    pendingRegisterAvatar = canvas.toDataURL('image/jpeg', 0.8);
+
+                    const preview = document.getElementById('reg-avatar-preview');
+                    preview.innerHTML = `<img src="${pendingRegisterAvatar}" class="w-full h-full object-cover">`;
+                    preview.classList.remove('border-dashed');
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleCreateAccount(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            let username = document.getElementById('reg-username').value.trim();
+            const roleId = document.getElementById('reg-role').value;
+
+            if (!name) return;
+            if (!username.startsWith('@')) username = '@' + username;
+
+            window.users[roleId] = {
+                id: roleId,
+                name: name,
+                username: username,
+                short: name.charAt(0),
+                avatar: pendingRegisterAvatar || window.users[roleId].avatar,
+                color: roleId === 'userB' ? 'pink' : 'blue'
+            };
+
+            pendingRegisterAvatar = '';
+            document.getElementById('reg-name').value = '';
+            document.getElementById('reg-username').value = '';
+            document.getElementById('reg-avatar-preview').innerHTML = `<i data-lucide="camera" class="w-6 h-6 mb-0.5"></i><span class="text-[10px] font-medium">ใส่รูปโปรไฟล์</span>`;
+            document.getElementById('reg-avatar-preview').classList.add('border-dashed');
+
+            renderAccountList();
+            window.syncToCloud();
+            loginAs(roleId);
+            showToast(`สร้างบัญชี "${name}" เรียบร้อยแล้ว! 🎉`);
+        }
+
+        function getPartnerId() {
+            return window.currentUser === 'userA' ? 'userB' : 'userA';
+        }
+
+        function updateHeaderProfileUI() {
+            if (!window.currentUser) return;
+            const me = window.users[window.currentUser];
+            const partner = window.users[getPartnerId()];
+
+            document.getElementById('current-user-name').textContent = me.name;
+            document.getElementById('label-partner-name').textContent = `งานของ${partner.name}`;
+            document.getElementById('banner-partner-name').textContent = partner.name;
+
+            const avatarContainer = document.getElementById('header-user-avatar');
+            if (me.avatar) {
+                avatarContainer.innerHTML = `<img src="${me.avatar}" alt="${me.name}" class="w-full h-full object-cover">`;
+            } else {
+                avatarContainer.className = `w-8 h-8 rounded-full ${me.color === 'pink' ? 'bg-pink-500' : 'bg-blue-500'} text-white flex items-center justify-center font-bold text-xs overflow-hidden border border-slate-200 shrink-0`;
+                avatarContainer.textContent = me.short;
+            }
+        }
+
+        function loginAs(userId) {
+            window.currentUser = userId;
+            const me = window.users[window.currentUser];
+
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+
+            updateHeaderProfileUI();
+            switchWorkspace('me');
+            renderNotes();
+            renderCalendar();
+            renderTogetherMode();
+            checkUpcomingDeadlinesAndDates();
+            showToast(`ยินดีต้อนรับคุณ${me.name}! ซิงค์ข้อมูลเรียบร้อย`);
+        }
+
+        function logout() {
+            window.currentUser = null;
+            renderAccountList();
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        function switchWorkspace(mode) {
+            activeWorkspace = mode;
+
+            const navBtns = {
+                me: document.getElementById('nav-my-board'),
+                partner: document.getElementById('nav-partner-board'),
+                together: document.getElementById('nav-together')
+            };
+
+            Object.entries(navBtns).forEach(([key, btn]) => {
+                if (key === mode) {
+                    btn.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+                } else {
+                    btn.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+
+            const taskSection = document.getElementById('section-tasks');
+            const togetherSection = document.getElementById('section-together');
+            const readonlyBanner = document.getElementById('readonly-banner');
+            const addTaskBtn = document.getElementById('add-task-btn-wrapper');
+
+            if (mode === 'together') {
+                taskSection.classList.add('hidden');
+                togetherSection.classList.remove('hidden');
+                readonlyBanner.classList.add('hidden');
+                renderTogetherMode();
+            } else {
+                taskSection.classList.remove('hidden');
+                togetherSection.classList.add('hidden');
+
+                const targetUser = mode === 'me' ? window.users[window.currentUser] : window.users[getPartnerId()];
+                document.getElementById('workspace-title').innerHTML = mode === 'me' 
+                    ? `Dashboard งานของฉัน (${targetUser.name})` 
+                    : `Dashboard ของ${targetUser.name} <span class="text-xs bg-pink-100 text-pink-600 px-2.5 py-1 rounded-full font-medium">Read-Only</span>`;
+
+                if (mode === 'partner') {
+                    readonlyBanner.classList.remove('hidden');
+                    addTaskBtn.classList.add('hidden');
+                } else {
+                    readonlyBanner.classList.add('hidden');
+                    addTaskBtn.classList.remove('hidden');
+                }
+
+                renderTasks();
+                renderCalendar();
+            }
+            lucide.createIcons();
+        }
+
+        // --- 3. BOT NOTIFICATION ENGINE (TELEGRAM / LINE) ---
+        function toggleNotifyFields() {
+            const provider = document.getElementById('notify-provider').value;
+            const tokenGroup = document.getElementById('notify-token-group');
+            const chatIdGroup = document.getElementById('notify-chatid-group');
+            const webhookGroup = document.getElementById('notify-webhook-group');
+
+            if (provider === 'line') {
+                tokenGroup.classList.remove('hidden');
+                chatIdGroup.classList.remove('hidden');
+                webhookGroup.classList.remove('hidden');
+                document.getElementById('notify-token-label').textContent = 'LINE Channel Access Token (ถ้ามี)';
+                document.getElementById('notify-chatid-label').textContent = 'LINE User ID / Group ID';
+            } else {
+                tokenGroup.classList.remove('hidden');
+                chatIdGroup.classList.remove('hidden');
+                webhookGroup.classList.add('hidden');
+                document.getElementById('notify-token-label').textContent = 'Telegram Bot Token';
+                document.getElementById('notify-chatid-label').textContent = 'Telegram Chat ID / Group ID';
+            }
+        }
+
+        function openNotifyModal() {
+            document.getElementById('notify-provider').value = window.notifyConfig.provider || 'telegram';
+            document.getElementById('notify-token').value = window.notifyConfig.token || '';
+            document.getElementById('notify-chat-id').value = window.notifyConfig.chatId || '';
+            document.getElementById('notify-webhook-url').value = window.notifyConfig.webhookUrl || '';
+            document.getElementById('notify-enabled').checked = !!window.notifyConfig.enabled;
+            toggleNotifyFields();
+            document.getElementById('notify-modal').classList.remove('hidden');
+        }
+
+        function closeNotifyModal() {
+            document.getElementById('notify-modal').classList.add('hidden');
+        }
+
+        function handleSaveNotifySettings(e) {
+            e.preventDefault();
+            window.notifyConfig = {
+                provider: document.getElementById('notify-provider').value,
+                token: document.getElementById('notify-token').value.trim(),
+                chatId: document.getElementById('notify-chat-id').value.trim(),
+                webhookUrl: document.getElementById('notify-webhook-url').value.trim(),
+                enabled: document.getElementById('notify-enabled').checked
+            };
+            window.syncToCloud();
+            closeNotifyModal();
+            showToast('บันทึกการตั้งค่า Bot แจ้งเตือนเรียบร้อยแล้ว');
+        }
+
+        async function sendBotNotification(messageText, forceSend = false) {
+            const cfg = window.notifyConfig;
+            if (!cfg.enabled && !forceSend) return;
+
+            try {
+                if (cfg.provider === 'telegram') {
+                    if (!cfg.token || !cfg.chatId) {
+                        if (forceSend) showToast('กรุณากรอก Telegram Bot Token และ Chat ID ก่อนทดสอบครับ');
+                        return;
+                    }
+                    const url = `https://api.telegram.org/bot${cfg.token}/sendMessage`;
+                    await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            chat_id: cfg.chatId,
+                            text: messageText,
+                            parse_mode: 'HTML'
+                        })
+                    });
+                    if (forceSend) showToast('ส่งข้อความทดสอบเข้า Telegram สำเร็จ! 🎉');
+                } else {
+                    const plainText = messageText.replace(/<[^>]*>/g, '');
+                    if (cfg.webhookUrl) {
+                        await fetch(cfg.webhookUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                platform: 'line',
+                                token: cfg.token,
+                                to: cfg.chatId,
+                                message: plainText
+                            })
+                        });
+                        if (forceSend) showToast('ส่งข้อมูลไปยัง LINE Webhook สำเร็จ! 🎉');
+                    } else if (cfg.token && cfg.chatId) {
+                        await fetch('https://api.line.me/v2/bot/message/push', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${cfg.token}`
+                            },
+                            body: JSON.stringify({
+                                to: cfg.chatId,
+                                messages: [{ type: 'text', text: plainText }]
+                            })
+                        });
+                        if (forceSend) showToast('ส่งข้อความทดสอบเข้า LINE สำเร็จ! 🎉');
+                    } else if (forceSend) {
+                        showToast('กรุณากรอก Webhook URL หรือ LINE Token + User/Group ID');
+                    }
+                }
+            } catch (err) {
+                console.warn('Bot webhook error:', err);
+                if (forceSend) showToast('ส่งคำขอแล้ว (หากส่งเข้า LINE ตรงจากเบราว์เซอร์ติด CORS ให้ใช้ Webhook URL แทนครับ)');
+            }
+        }
+
+        function testBotNotification() {
+            window.notifyConfig.provider = document.getElementById('notify-provider').value;
+            window.notifyConfig.token = document.getElementById('notify-token').value.trim();
+            window.notifyConfig.chatId = document.getElementById('notify-chat-id').value.trim();
+            window.notifyConfig.webhookUrl = document.getElementById('notify-webhook-url').value.trim();
+            const me = window.users[window.currentUser];
+            sendBotNotification(`🔔 ทดสอบการแจ้งเตือนจาก CoupleSync โดย ${me.name}! เชื่อมต่อสำเร็จ ❤️`, true);
+        }
+
+        function checkUpcomingDeadlinesAndDates() {
+            const today = new Date('2026-12-08');
+            const myTasks = window.tasks.filter(t => t.owner === window.currentUser && t.status !== 'completed');
+            myTasks.forEach(t => {
+                const due = new Date(t.dueDate);
+                const diffDays = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+                if (diffDays >= 0 && diffDays <= 2) {
+                    sendBotNotification(`⏰ <b>แจ้งเตือน Deadline!</b>\nงาน "${t.title}" ของคุณ${window.users[t.owner].name} ใกล้ถึงกำหนดส่งแล้ว (${t.dueDate})`);
+                }
+            });
+        }
+
+        // --- 4. TASK RENDERING (STATS, TASK LIST & KANBAN BOARD) ---
+        function getTargetOwnerId() {
+            return activeWorkspace === 'me' ? window.currentUser : getPartnerId();
+        }
+
+        window.renderTasks = function() {
+            const ownerId = getTargetOwnerId();
+            const isReadOnly = activeWorkspace === 'partner';
+            const categoryFilter = document.getElementById('filter-category').value;
+
+            let userTasks = window.tasks.filter(t => t.owner === ownerId);
+            if (categoryFilter !== 'ALL') {
+                userTasks = userTasks.filter(t => t.category === categoryFilter);
+            }
+
+            // 1. Update KPI Cards
+            const allOwnerTasks = window.tasks.filter(t => t.owner === ownerId);
+            const totalCount = allOwnerTasks.length;
+            const completedCount = allOwnerTasks.filter(t => t.status === 'completed').length;
+            const pendingCount = totalCount - completedCount;
+            const percent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+            document.getElementById('stat-total').textContent = totalCount;
+            document.getElementById('stat-pending').textContent = pendingCount;
+            document.getElementById('stat-completed').textContent = completedCount;
+            document.getElementById('stat-percent').textContent = `สำเร็จ ${percent}%`;
+
+            // 2. Render Task List Table (TOP)
+            const tbody = document.getElementById('task-list-tbody');
+            tbody.innerHTML = '';
+
+            if (userTasks.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">ยังไม่มีรายการงานในหมวดหมู่นี้</td></tr>`;
+            } else {
+                userTasks.forEach((task, idx) => {
+                    const meta = statusMeta[task.status];
+                    const priorityBadge = task.priority === 'สูง' ? 'bg-rose-100 text-rose-700' :
+                                          task.priority === 'ปานกลาง' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600';
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50/90 transition-colors';
+                    tr.innerHTML = `
+                        <td class="py-3 px-3 text-center font-medium text-slate-400">${idx + 1}</td>
+                        <td class="py-3 px-3 font-medium text-slate-800 ${task.status === 'completed' ? 'line-through text-slate-400' : ''}">${task.title}</td>
+                        <td class="py-3 px-3"><span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">${task.category}</span></td>
+                        <td class="py-3 px-3"><span class="text-xs font-medium px-2.5 py-1 rounded-lg ${priorityBadge}">${task.priority}</span></td>
+                        <td class="py-3 px-3"><span class="text-xs font-semibold px-2.5 py-1 rounded-full ${meta.badgeClass}">${meta.label}</span></td>
+                        <td class="py-3 px-3 text-xs text-slate-600">${formatThaiDate(task.dueDate)}</td>
+                        <td class="py-3 px-3">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full ${meta.barClass} rounded-full transition-all duration-300" style="width: ${meta.progress}%"></div>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-600 w-9 text-right">${meta.progress}%</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-3 text-right">
+                            ${!isReadOnly ? `
+                                <div class="inline-flex items-center gap-1">
+                                    <button onclick="editTask('${task.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                    <button onclick="deleteTask('${task.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                </div>
+                            ` : `<span class="text-xs text-slate-300"><i data-lucide="lock" class="w-3.5 h-3.5 inline"></i></span>`}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // 3. Render Kanban Columns (BOTTOM)
+            const statuses = ['todo', 'prog30', 'prog50', 'prog80', 'completed'];
+            statuses.forEach(st => {
+                const colEl = document.getElementById(`col-${st}`);
+                const countEl = document.getElementById(`count-${st}`);
+                colEl.innerHTML = '';
+
+                const colTasks = userTasks.filter(t => t.status === st);
+                countEl.textContent = colTasks.length;
+
+                colTasks.forEach(task => {
+                    const meta = statusMeta[task.status];
+                    const priorityColor = task.priority === 'สูง' ? 'bg-rose-100 text-rose-700' :
+                                          task.priority === 'ปานกลาง' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600';
+
+                    const card = document.createElement('div');
+                    card.className = `task-card bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-sm hover:shadow-md ${isReadOnly ? 'cursor-default' : ''}`;
+                    card.dataset.taskId = task.id;
+
+                    if (!isReadOnly) {
+                        card.setAttribute('draggable', 'true');
+                        attachDragAndTouchEvents(card, task.id);
+                    }
+
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${priorityColor}">${task.priority}</span>
+                            ${!isReadOnly ? `
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="editTask('${task.id}')" class="p-1 text-slate-400 hover:text-blue-600 rounded-lg"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                    <button type="button" onclick="deleteTask('${task.id}')" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <h5 class="font-semibold text-sm text-slate-800 leading-snug mb-2 ${task.status === 'completed' ? 'line-through text-slate-400' : ''}">${task.title}</h5>
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2">
+                            <span class="bg-slate-100 px-2 py-0.5 rounded-md">${task.category}</span>
+                            <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i> ${formatThaiDate(task.dueDate)}</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                            <div class="${meta.barClass} h-full rounded-full transition-all duration-300" style="width: ${meta.progress}%"></div>
+                        </div>
+                    `;
+                    colEl.appendChild(card);
+                });
+            });
+
+            renderCalendar();
+            lucide.createIcons();
+        };
+
+        // --- 5. ROBUST DRAG & DROP (DESKTOP MOUSE + MOBILE TOUCH) ---
+        let draggedTaskId = null;
+        let touchClone = null;
+
+        function moveTaskToStatus(taskId, newStatus) {
+            if (!taskId || !newStatus || activeWorkspace === 'partner') return;
+            const task = window.tasks.find(t => t.id === taskId);
+            if (!task || task.status === newStatus) return;
+
+            const oldStatus = task.status;
+            task.status = newStatus;
+            const meta = statusMeta[newStatus];
+
+            window.syncToCloud();
+            renderTasks();
+            showToast(`อัปเดต "${task.title}" เป็น ${meta.label} (${meta.progress}%)`);
+
+            if (newStatus === 'completed' && oldStatus !== 'completed') {
+                const ownerName = window.users[task.owner].name;
+                sendBotNotification(`🎉 <b>เย้! งานเสร็จสมบูรณ์ 100%</b>\nคุณ <b>${ownerName}</b> ทำงาน "${task.title}" เสร็จเรียบร้อยแล้ว!`);
+            }
+        }
+
+        function attachDragAndTouchEvents(card, taskId) {
+            card.addEventListener('dragstart', (e) => {
+                draggedTaskId = taskId;
+                card.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', taskId);
+            });
+
+            card.addEventListener('dragend', () => {
+                card.classList.remove('dragging');
+                draggedTaskId = null;
+                document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+            });
+
+            let startX = 0, startY = 0, isDraggingTouch = false;
+
+            card.addEventListener('touchstart', (e) => {
+                if (e.target.closest('button')) return;
+                const touch = e.touches[0];
+                startX = touch.clientX;
+                startY = touch.clientY;
+                isDraggingTouch = false;
+            }, { passive: true });
+
+            card.addEventListener('touchmove', (e) => {
+                if (e.target.closest('button')) return;
+                const touch = e.touches[0];
+                const dx = Math.abs(touch.clientX - startX);
+                const dy = Math.abs(touch.clientY - startY);
+
+                if (!isDraggingTouch && (dx > 12 || dy > 12)) {
+                    isDraggingTouch = true;
+                    draggedTaskId = taskId;
+                    card.classList.add('dragging');
+
+                    touchClone = card.cloneNode(true);
+                    touchClone.classList.add('touch-ghost');
+                    touchClone.style.width = `${card.offsetWidth}px`;
+                    document.body.appendChild(touchClone);
+                }
+
+                if (isDraggingTouch && touchClone) {
+                    e.preventDefault();
+                    touchClone.style.left = `${touch.clientX - card.offsetWidth / 2}px`;
+                    touchClone.style.top = `${touch.clientY - 30}px`;
+
+                    touchClone.style.display = 'none';
+                    const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                    touchClone.style.display = 'block';
+
+                    document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+                    const targetCol = elemBelow?.closest('.kanban-col');
+                    if (targetCol) targetCol.classList.add('drag-over');
+                }
+            }, { passive: false });
+
+            card.addEventListener('touchend', (e) => {
+                if (!isDraggingTouch) return;
+                isDraggingTouch = false;
+                card.classList.remove('dragging');
+
+                if (touchClone) {
+                    touchClone.remove();
+                    touchClone = null;
+                }
+
+                const touch = e.changedTouches[0];
+                const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                const targetCol = elemBelow?.closest('.kanban-col');
+                document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+
+                if (targetCol && targetCol.dataset.status) {
+                    moveTaskToStatus(draggedTaskId, targetCol.dataset.status);
+                }
+                draggedTaskId = null;
+            });
+        }
+
+        function setupKanbanDropZones() {
+            document.querySelectorAll('.kanban-col').forEach(col => {
+                col.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (activeWorkspace === 'partner') return;
+                    col.classList.add('drag-over');
+                });
+                col.addEventListener('dragleave', () => {
+                    col.classList.remove('drag-over');
+                });
+                col.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    col.classList.remove('drag-over');
+                    const id = e.dataTransfer.getData('text/plain') || draggedTaskId;
+                    moveTaskToStatus(id, col.dataset.status);
+                });
+            });
+        }
+
+        // --- 6. TASK CRUD MODAL ---
+        function openTaskModal() {
+            document.getElementById('task-modal-title').textContent = 'เพิ่มงานใหม่';
+            document.getElementById('task-id').value = '';
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-category').value = 'งานประจำ';
+            document.getElementById('task-priority').value = 'ปานกลาง';
+            document.getElementById('task-status').value = 'todo';
+            document.getElementById('task-due').value = '2026-12-12';
+            document.getElementById('task-modal').classList.remove('hidden');
+        }
+
+        function closeTaskModal() {
+            document.getElementById('task-modal').classList.add('hidden');
+        }
+
+        function editTask(id) {
+            const task = window.tasks.find(t => t.id === id);
+            if (!task) return;
+            document.getElementById('task-modal-title').textContent = 'แก้ไขรายละเอียดงาน';
+            document.getElementById('task-id').value = task.id;
+            document.getElementById('task-title').value = task.title;
+            document.getElementById('task-category').value = task.category;
+            document.getElementById('task-priority').value = task.priority;
+            document.getElementById('task-status').value = task.status;
+            document.getElementById('task-due').value = task.dueDate;
+            document.getElementById('task-modal').classList.remove('hidden');
+        }
+
+        function handleSaveTask(e) {
+            e.preventDefault();
+            const id = document.getElementById('task-id').value;
+            const title = document.getElementById('task-title').value.trim();
+            const category = document.getElementById('task-category').value;
+            const priority = document.getElementById('task-priority').value;
+            const status = document.getElementById('task-status').value;
+            const dueDate = document.getElementById('task-due').value;
+
+            if (id) {
+                const idx = window.tasks.findIndex(t => t.id === id);
+                if (idx !== -1) {
+                    const wasCompleted = window.tasks[idx].status === 'completed';
+                    window.tasks[idx] = { ...window.tasks[idx], title, category, priority, status, dueDate };
+                    if (!wasCompleted && status === 'completed') {
+                        sendBotNotification(`🎉 <b>เย้! งานเสร็จสมบูรณ์ 100%</b>\nคุณ <b>${window.users[window.currentUser].name}</b> ทำงาน "${title}" เสร็จแล้ว!`);
+                    }
+                    showToast('แก้ไขข้อมูลงานเรียบร้อย');
+                }
+            } else {
+                window.tasks.push({
+                    id: 't' + Date.now(),
+                    owner: window.currentUser,
+                    title,
+                    category,
+                    priority,
+                    status,
+                    dueDate
+                });
+                if (status === 'completed') {
+                    sendBotNotification(`🎉 คุณ <b>${window.users[window.currentUser].name}</b> บันทึกงาน "${title}" สำเร็จ 100%!`);
+                }
+                showToast('เพิ่มงานใหม่เรียบร้อยแล้ว');
+            }
+
+            window.syncToCloud();
+            closeTaskModal();
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            window.tasks = window.tasks.filter(t => t.id !== id);
+            window.syncToCloud();
+            renderTasks();
+            showToast('ลบรายการงานแล้ว');
+        }
+
+        // --- 7. COMPACT TASK CALENDAR ---
+        function renderCalendar() {
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+            const thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+            
+            document.getElementById('calendar-month-year').textContent = `${thaiMonths[month]} ${year}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const ownerId = getTargetOwnerId();
+            const userTasks = window.tasks.filter(t => t.owner === ownerId);
+
+            for (let i = 0; i < firstDay; i++) {
+                grid.innerHTML += `<div class="min-h-[42px] bg-slate-50/50 rounded-lg border border-slate-100"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayTasks = userTasks.filter(t => t.dueDate === dateStr);
+                const isToday = dateStr === '2026-12-08';
+
+                let tasksHtml = dayTasks.slice(0, 2).map(t => `
+                    <div class="text-[9px] px-1 rounded truncate font-medium leading-tight ${t.status === 'completed' ? 'bg-emerald-100 text-emerald-700 line-through' : 'bg-blue-100 text-blue-700'}" title="${t.title}">
+                        ${t.title}
+                    </div>
+                `).join('');
+
+                grid.innerHTML += `
+                    <div class="min-h-[42px] p-1 rounded-lg border ${isToday ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200/70 bg-white'} flex flex-col justify-between">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-bold ${isToday ? 'w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center' : 'text-slate-600'}">${day}</span>
+                            ${dayTasks.length > 2 ? `<span class="text-[8px] text-slate-400">+${dayTasks.length - 2}</span>` : ''}
+                        </div>
+                        <div class="space-y-0.5 overflow-hidden">
+                            ${tasksHtml}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function changeMonth(delta) {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        function resetToday() {
+            currentCalendarDate = new Date(2026, 11, 8);
+            renderCalendar();
+        }
+
+        // --- 8. COMPACT COUPLE CHAT NOTES ---
+        window.renderNotes = function() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = '';
+
+            window.notes.forEach(note => {
+                const isMe = note.sender === window.currentUser;
+                const senderInfo = window.users[note.sender] || { name: 'คู่รัก', short: '♥', avatar: '', color: 'pink' };
+                const avatarHtml = senderInfo.avatar 
+                    ? `<img src="${senderInfo.avatar}" class="w-6 h-6 rounded-full object-cover shrink-0 border border-slate-200">`
+                    : `<div class="w-6 h-6 rounded-full ${senderInfo.color === 'pink' ? 'bg-pink-500' : 'bg-blue-500'} text-white text-[10px] font-bold flex items-center justify-center shrink-0">${senderInfo.short}</div>`;
+
+                const wrapper = document.createElement('div');
+                wrapper.className = `flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'}`;
+
+                if (isMe) {
+                    wrapper.innerHTML = `
+                        <div class="flex flex-col items-end max-w-[78%]">
+                            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3 py-1.5 rounded-2xl rounded-br-sm text-xs sm:text-sm shadow-sm">
+                                ${note.text}
+                            </div>
+                            <span class="text-[9px] text-slate-400 mt-0.5">${senderInfo.name} • ${note.time}</span>
+                        </div>
+                        ${avatarHtml}
+                    `;
+                } else {
+                    wrapper.innerHTML = `
+                        ${avatarHtml}
+                        <div class="flex flex-col items-start max-w-[78%]">
+                            <div class="bg-white border border-pink-100 text-slate-800 px-3 py-1.5 rounded-2xl rounded-bl-sm text-xs sm:text-sm shadow-sm">
+                                ${note.text}
+                            </div>
+                            <span class="text-[9px] text-slate-400 mt-0.5">${senderInfo.name} • ${note.time}</span>
+                        </div>
+                    `;
+                }
+                container.appendChild(wrapper);
+            });
+
+            container.scrollTop = container.scrollHeight;
+        };
+
+        function handleSendNote(e) {
+            e.preventDefault();
+            const input = document.getElementById('note-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            window.notes.push({
+                id: 'n' + Date.now(),
+                sender: window.currentUser,
+                text,
+                time: timeStr
+            });
+
+            input.value = '';
+            window.syncToCloud();
+            renderNotes();
+            const senderName = window.users[window.currentUser]?.name || 'คู่รัก';
+            sendBotNotification(`💌 <b>โน้ตใหม่จาก ${senderName}</b>\n"${text}"`);
+        }
+
+        function sendQuickNote(text) {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            window.notes.push({
+                id: 'n' + Date.now(),
+                sender: window.currentUser,
+                text,
+                time: timeStr
+            });
+            window.syncToCloud();
+            renderNotes();
+            const senderName = window.users[window.currentUser]?.name || 'คู่รัก';
+            sendBotNotification(`💌 <b>โน้ตใหม่จาก ${senderName}</b>\n"${text}"`);
+        }
+
+        function sendQuickNote(text) {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            window.notes.push({
+                id: 'n' + Date.now(),
+                sender: window.currentUser,
+                text,
+                time: timeStr
+            });
+            window.syncToCloud();
+            renderNotes();
+        }
+
+        // --- 9. TOGETHER MODE (DATES, SHARED ACTIVITIES, PHOTOS) ---
+        window.renderTogetherMode = function() {
+            const today = new Date('2026-12-08');
+            const annivStart = new Date(window.coupleDates.anniversary);
+            const diffDays = Math.floor((today - annivStart) / (1000 * 60 * 60 * 24));
+            document.getElementById('days-together').textContent = `${diffDays > 0 ? diffDays : 0} วัน`;
+
+            document.getElementById('anniversary-countdown').textContent = `อีก ${getDaysUntilNextOccurrence(window.coupleDates.anniversary, today)} วันจะครบรอบ`;
+            document.getElementById('bday-a-countdown').textContent = `อีก ${getDaysUntilNextOccurrence(window.coupleDates.bdayA, today)} วัน`;
+            document.getElementById('bday-a-date-label').textContent = formatShortThaiDate(window.coupleDates.bdayA);
+            document.getElementById('bday-b-countdown').textContent = `อีก ${getDaysUntilNextOccurrence(window.coupleDates.bdayB, today)} วัน`;
+            document.getElementById('bday-b-date-label').textContent = formatShortThaiDate(window.coupleDates.bdayB);
+
+            const listEl = document.getElementById('shared-activities-list');
+            listEl.innerHTML = '';
+            const doneCount = window.sharedActivities.filter(a => a.done).length;
+            document.getElementById('shared-activity-progress').textContent = `${doneCount}/${window.sharedActivities.length} สำเร็จ`;
+
+            window.sharedActivities.forEach(act => {
+                const item = document.createElement('div');
+                item.className = `p-3 rounded-xl border ${act.done ? 'bg-rose-50/40 border-rose-100' : 'bg-slate-50/70 border-slate-200/70'} flex items-center justify-between gap-3 transition-all`;
+                item.innerHTML = `
+                    <label class="flex items-center gap-3 cursor-pointer flex-1">
+                        <input type="checkbox" ${act.done ? 'checked' : ''} onchange="toggleSharedActivity('${act.id}')" class="w-4 h-4 rounded text-rose-500 focus:ring-rose-400">
+                        <span class="text-sm ${act.done ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${act.title}</span>
+                    </label>
+                    <button onclick="deleteSharedActivity('${act.id}')" class="text-slate-400 hover:text-rose-500 p-1">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                `;
+                listEl.appendChild(item);
+            });
+
+            const galleryEl = document.getElementById('photo-gallery-grid');
+            galleryEl.innerHTML = '';
+            window.photoMemories.forEach(photo => {
+                const card = document.createElement('div');
+                card.className = 'group relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-sm';
+                card.innerHTML = `
+                    <div class="aspect-video w-full overflow-hidden bg-slate-200">
+                        <img src="${photo.url}" alt="${photo.caption}" onerror="this.src='https://placehold.co/600x400/fce7f3/db2777?text=Our+Memory'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    </div>
+                    <div class="p-3 bg-white flex items-start justify-between gap-2">
+                        <div>
+                            <p class="text-sm font-semibold text-slate-800">${photo.caption}</p>
+                            <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i> ${formatThaiDate(photo.date)}</p>
+                        </div>
+                        <button onclick="deletePhoto('${photo.id}')" class="text-slate-300 hover:text-rose-500 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                `;
+                galleryEl.appendChild(card);
+            });
+
+            lucide.createIcons();
+        };
+
+        function handleAddSharedActivity(e) {
+            e.preventDefault();
+            const input = document.getElementById('shared-activity-input');
+            const title = input.value.trim();
+            if (!title) return;
+            window.sharedActivities.unshift({ id: 'sa' + Date.now(), title, done: false });
+            input.value = '';
+            window.syncToCloud();
+            renderTogetherMode();
+            showToast('เพิ่มกิจกรรมคู่รักเรียบร้อยแล้ว');
+        }
+
+        function toggleSharedActivity(id) {
+            const act = window.sharedActivities.find(a => a.id === id);
+            if (act) act.done = !act.done;
+            window.syncToCloud();
+            renderTogetherMode();
+        }
+
+        function deleteSharedActivity(id) {
+            window.sharedActivities = window.sharedActivities.filter(a => a.id !== id);
+            window.syncToCloud();
+            renderTogetherMode();
+        }
+
+        function openDatesModal() {
+            document.getElementById('input-anniversary').value = window.coupleDates.anniversary;
+            document.getElementById('input-bday-a').value = window.coupleDates.bdayA;
+            document.getElementById('input-bday-b').value = window.coupleDates.bdayB;
+            document.getElementById('dates-modal').classList.remove('hidden');
+        }
+
+        function closeDatesModal() {
+            document.getElementById('dates-modal').classList.add('hidden');
+        }
+
+        function handleSaveDates(e) {
+            e.preventDefault();
+            window.coupleDates.anniversary = document.getElementById('input-anniversary').value;
+            window.coupleDates.bdayA = document.getElementById('input-bday-a').value;
+            window.coupleDates.bdayB = document.getElementById('input-bday-b').value;
+            window.syncToCloud();
+            closeDatesModal();
+            renderTogetherMode();
+            showToast('อัปเดตวันสำคัญเรียบร้อยแล้ว');
+        }
+
+        function openPhotoModal() {
+            document.getElementById('photo-file-input').value = '';
+            document.getElementById('photo-caption').value = '';
+            document.getElementById('photo-date').value = '2026-12-08';
+            document.getElementById('photo-modal').classList.remove('hidden');
+        }
+
+        function closePhotoModal() {
+            document.getElementById('photo-modal').classList.add('hidden');
+        }
+
+        function handleSavePhoto(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('photo-file-input');
+            const caption = document.getElementById('photo-caption').value.trim();
+            const date = document.getElementById('photo-date').value;
+
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    window.photoMemories.unshift({
+                        id: 'pm' + Date.now(),
+                        url: evt.target.result,
+                        caption,
+                        date
+                    });
+                    window.syncToCloud();
+                    closePhotoModal();
+                    renderTogetherMode();
+                    const senderName = window.users[window.currentUser]?.name || 'คู่รัก';
+                    sendBotNotification(`📸 <b>เพิ่มรูปความทรงจำใหม่!</b>\nโดย <b>${senderName}</b>: "${caption}" (${formatThaiDate(date)})`);
+                    showToast('บันทึกรูปความทรงจำเรียบร้อยแล้ว ❤️');
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            }
+        }
+
+        function deletePhoto(id) {
+            window.photoMemories = window.photoMemories.filter(p => p.id !== id);
+            window.syncToCloud();
+            renderTogetherMode();
+            showToast('ลบรูปภาพแล้ว');
+        }
+
+        // --- 10. HELPERS ---
+        function formatThaiDate(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-');
+            const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function formatShortThaiDate(dateStr) {
+            if (!dateStr) return '-';
+            const [, m, d] = dateStr.split('-');
+            const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]}`;
+        }
+
+        function getDaysUntilNextOccurrence(dateStr, today) {
+            const [, m, d] = dateStr.split('-').map(Number);
+            let next = new Date(today.getFullYear(), m - 1, d);
+            if (next < today) {
+                next.setFullYear(today.getFullYear() + 1);
+            }
+            return Math.ceil((next - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900/95 text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2 transition-all duration-300';
+            toast.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-pink-400"></i> <span>${msg}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Initialize Drop Zones, Account List & Icons on load
+        setupKanbanDropZones();
+        renderAccountList();
+        lucide.createIcons();
+    </script>
+</body>
+</html>
