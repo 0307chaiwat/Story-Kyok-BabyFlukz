@@ -64,6 +64,26 @@
             transform: rotate(2deg) scale(1.03);
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
         }
+        /* Keep Task List titles on a single horizontal row on mobile & portrait tablets without altering desktop */
+        @media (max-width: 1023.98px) {
+            #task-list-table {
+                table-layout: auto !important;
+                min-width: 820px !important;
+            }
+            #task-list-table th.task-list-title-col,
+            #task-list-table td.task-list-title-cell {
+                white-space: nowrap !important;
+                word-break: normal !important;
+                overflow-wrap: normal !important;
+                min-width: 240px;
+                padding-left: 1rem !important;
+                padding-right: 1.25rem !important;
+            }
+            #task-list-table td.task-list-title-cell span.task-title-text {
+                display: inline-block;
+                white-space: nowrap !important;
+            }
+        }
     </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-pink-200 selection:text-pink-900">
@@ -153,26 +173,52 @@
         
         <!-- TOP NAVBAR -->
         <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
                 <!-- Brand -->
-                <div class="flex items-center gap-2.5 shrink-0">
+                <div class="flex items-center gap-2 shrink-0">
                     <div class="w-9 h-9 bg-gradient-to-tr from-blue-500 to-pink-500 rounded-xl flex items-center justify-center text-white shadow-sm">
                         <i data-lucide="heart-handshake" class="w-5 h-5"></i>
                     </div>
-                    <span class="font-bold text-lg tracking-tight hidden sm:inline bg-gradient-to-r from-blue-600 to-pink-600 bg-clip-text text-transparent">CoupleSync</span>
+                    <span class="font-bold text-lg tracking-tight hidden lg:inline bg-gradient-to-r from-blue-600 to-pink-600 bg-clip-text text-transparent">CoupleSync</span>
                 </div>
 
-                <!-- Workspace Switcher (My Dashboard | Partner's Dashboard | Couple Together) -->
-                <nav class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/60 overflow-x-auto max-w-full">
-                    <button id="nav-my-board" onclick="switchWorkspace('me')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap bg-white text-slate-800 shadow-sm">
+                <!-- Mobile & Tablet Portrait Dropdown Workspace Switcher (Shown below lg:1024px) -->
+                <div id="mobile-workspace-wrapper" class="relative lg:hidden flex-1 max-w-[175px] sm:max-w-[225px]">
+                    <button type="button" id="mobile-workspace-trigger" onclick="toggleMobileWorkspaceMenu(event)" class="w-full px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/70 border border-slate-200/80 text-xs sm:text-sm font-semibold text-slate-800 flex items-center justify-between gap-1.5 transition-all">
+                        <span class="flex items-center gap-1.5 min-w-0 pointer-events-none">
+                            <span id="mobile-ws-icon" class="text-blue-500 shrink-0"><i data-lucide="layout-dashboard" class="w-4 h-4"></i></span>
+                            <span id="mobile-ws-label" class="truncate whitespace-nowrap">งานของฉัน</span>
+                        </span>
+                        <i data-lucide="chevron-down" id="mobile-ws-chevron" class="w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 pointer-events-none"></i>
+                    </button>
+
+                    <div id="mobile-workspace-dropdown" class="hidden absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-50 space-y-1">
+                        <button type="button" id="m-nav-me" onclick="selectMobileWorkspace('me', event)" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-50 text-blue-700 flex items-center gap-2 text-left whitespace-nowrap">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4 text-blue-500 shrink-0 pointer-events-none"></i>
+                            <span class="pointer-events-none whitespace-nowrap">งานของฉัน</span>
+                        </button>
+                        <button type="button" id="m-nav-partner" onclick="selectMobileWorkspace('partner', event)" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 text-left whitespace-nowrap">
+                            <i data-lucide="eye" class="w-4 h-4 text-pink-500 shrink-0 pointer-events-none"></i>
+                            <span id="mobile-label-partner-name" class="truncate whitespace-nowrap pointer-events-none">งานของแฟน</span>
+                        </button>
+                        <button type="button" id="m-nav-together" onclick="selectMobileWorkspace('together', event)" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 text-left whitespace-nowrap">
+                            <i data-lucide="heart" class="w-4 h-4 text-rose-500 fill-rose-500 shrink-0 pointer-events-none"></i>
+                            <span class="pointer-events-none whitespace-nowrap">โหมดคู่กัน</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Desktop Workspace Switcher (lg and up) -->
+                <nav class="hidden lg:flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/60">
+                    <button id="nav-my-board" onclick="switchWorkspace('me')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap bg-white text-slate-800 shadow-sm">
                         <i data-lucide="layout-dashboard" class="w-4 h-4 text-blue-500"></i>
                         <span>งานของฉัน</span>
                     </button>
-                    <button id="nav-partner-board" onclick="switchWorkspace('partner')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
+                    <button id="nav-partner-board" onclick="switchWorkspace('partner')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
                         <i data-lucide="eye" class="w-4 h-4 text-pink-500"></i>
                         <span id="label-partner-name">งานของแฟน</span>
                     </button>
-                    <button id="nav-together" onclick="switchWorkspace('together')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
+                    <button id="nav-together" onclick="switchWorkspace('together')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
                         <i data-lucide="heart" class="w-4 h-4 text-rose-500 fill-rose-500"></i>
                         <span>โหมดคู่กัน</span>
                     </button>
@@ -191,14 +237,14 @@
                     <div id="header-user-avatar" class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-xs overflow-hidden border border-slate-200 shrink-0">
                         น
                     </div>
-                    <div class="hidden md:flex flex-col text-right">
+                    <div class="hidden xl:flex flex-col text-right">
                         <span id="current-user-name" class="text-xs font-semibold text-slate-800">นนท์</span>
                         <span class="text-[10px] text-emerald-600 font-medium flex items-center justify-end gap-1">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> ออนไลน์
                         </span>
                     </div>
-                    <button onclick="logout()" title="สลับบัญชี / ออกจากระบบ" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
-                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                    <button onclick="logout()" title="สลับบัญชี / ออกจากระบบ" class="p-1.5 sm:p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                     </button>
                 </div>
             </div>
@@ -211,23 +257,23 @@
         </div>
 
         <!-- MAIN CONTENT CONTAINER -->
-        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
 
             <!-- ========================================== -->
             <!-- SECTION 1: TASK DASHBOARD (ME & PARTNER)   -->
             <!-- ========================================== -->
-            <div id="section-tasks" class="space-y-6">
+            <div id="section-tasks" class="space-y-5 sm:space-y-6">
                 
                 <!-- Header & Add Task Action -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h2 id="workspace-title" class="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                    <div class="min-w-0">
+                        <h2 id="workspace-title" class="text-lg sm:text-2xl font-bold text-slate-800 flex flex-wrap items-center gap-2">
                             Dashboard งานของฉัน
                         </h2>
-                        <p id="workspace-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">จัดการรายการงาน ติดตามความคืบหน้า และวางแผนรายวัน (สรุปกราฟวงกลมอัตโนมัติ 06:00 & 18:00 น.)</p>
+                        <p id="workspace-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5 leading-relaxed">จัดการรายการงาน ติดตามความคืบหน้า และวางแผนรายวัน (สรุปกราฟวงกลมอัตโนมัติ 06:00 & 18:00 น.)</p>
                     </div>
-                    <div id="add-task-btn-wrapper">
-                        <button onclick="openTaskModal()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-sm font-medium shadow-md shadow-slate-900/10 flex items-center justify-center gap-2 transition-all">
+                    <div id="add-task-btn-wrapper" class="shrink-0">
+                        <button onclick="openTaskModal()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-sm font-medium shadow-md shadow-slate-900/10 flex items-center justify-center gap-2 transition-all whitespace-nowrap">
                             <i data-lucide="plus" class="w-4 h-4"></i>
                             <span>เพิ่มงานใหม่</span>
                         </button>
@@ -235,7 +281,7 @@
                 </div>
 
                 <!-- KPI Stat Cards -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                     <!-- Total Tasks -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
                         <div>
@@ -388,26 +434,26 @@
                     <div id="view-board" class="divide-y divide-slate-200">
                         
                         <!-- PART 1: TASK LIST TABLE (TOP) -->
-                        <div class="p-4 sm:p-5">
+                        <div class="p-3.5 sm:p-5">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2 whitespace-nowrap">
                                     <i data-lucide="list-checks" class="w-4 h-4 text-blue-600 shrink-0"></i>
                                     <span>Task List (รายการงานทั้งหมด)</span>
                                 </h3>
-                                <span class="text-xs text-slate-400 whitespace-nowrap">เรียงตามลำดับงาน</span>
+                                <span class="text-[11px] sm:text-xs text-slate-400 whitespace-nowrap">เลื่อนซ้าย-ขวาเพื่อดูรายละเอียด</span>
                             </div>
                             <div class="overflow-x-auto rounded-xl border border-slate-200/80">
-                                <table class="w-full text-left border-collapse min-w-[680px]">
+                                <table id="task-list-table" class="w-full text-left border-collapse min-w-[780px] lg:min-w-[920px]">
                                     <thead>
                                         <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                                            <th class="py-3 px-3 text-center w-14">ลำดับ</th>
-                                            <th class="py-3 px-3">ชื่องาน</th>
-                                            <th class="py-3 px-3">ประเภทงาน</th>
-                                            <th class="py-3 px-3">ความสำคัญ</th>
-                                            <th class="py-3 px-3">สถานะ</th>
-                                            <th class="py-3 px-3">กำหนดเสร็จ</th>
-                                            <th class="py-3 px-3 w-36">ความคืบหน้า</th>
-                                            <th class="py-3 px-3 text-right w-20">จัดการ</th>
+                                            <th class="py-3 px-3 text-center w-14 whitespace-nowrap">ลำดับ</th>
+                                            <th class="task-list-title-col py-3 px-4 whitespace-nowrap">ชื่องาน</th>
+                                            <th class="py-3 px-3 whitespace-nowrap">ประเภทงาน</th>
+                                            <th class="py-3 px-3 whitespace-nowrap">ความสำคัญ</th>
+                                            <th class="py-3 px-3 whitespace-nowrap">สถานะ</th>
+                                            <th class="py-3 px-3 whitespace-nowrap">กำหนดเสร็จ</th>
+                                            <th class="py-3 px-3 w-36 whitespace-nowrap">ความคืบหน้า</th>
+                                            <th class="py-3 px-3 text-right w-20 whitespace-nowrap">จัดการ</th>
                                         </tr>
                                     </thead>
                                     <tbody id="task-list-tbody" class="divide-y divide-slate-100 text-sm">
@@ -1222,7 +1268,8 @@
         }
 
         function getPartnerId() {
-            return window.currentUser === 'userA' ? 'userB' : 'userA';
+            const activeUser = window.currentUser || 'userA';
+            return activeUser === 'userA' ? 'userB' : 'userA';
         }
 
         function updateHeaderProfileUI() {
@@ -1232,6 +1279,8 @@
 
             document.getElementById('current-user-name').textContent = me.name;
             document.getElementById('label-partner-name').textContent = `งานของ${partner.name}`;
+            const mobilePartnerLabel = document.getElementById('mobile-label-partner-name');
+            if (mobilePartnerLabel) mobilePartnerLabel.textContent = `งานของ${partner.name}`;
             document.getElementById('banner-partner-name').textContent = partner.name;
 
             const avatarContainer = document.getElementById('header-user-avatar');
@@ -1242,6 +1291,47 @@
                 avatarContainer.textContent = me.short;
             }
         }
+
+        function toggleMobileWorkspaceMenu(ev) {
+            if (ev && typeof ev.stopPropagation === 'function') {
+                ev.stopPropagation();
+            }
+            const menu = document.getElementById('mobile-workspace-dropdown');
+            const chevron = document.getElementById('mobile-ws-chevron');
+            if (!menu) return;
+            const willOpen = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden', !willOpen);
+            if (chevron) {
+                chevron.classList.toggle('rotate-180', willOpen);
+            }
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        function closeMobileWorkspaceMenu() {
+            const menu = document.getElementById('mobile-workspace-dropdown');
+            const chevron = document.getElementById('mobile-ws-chevron');
+            if (menu) menu.classList.add('hidden');
+            if (chevron) chevron.classList.remove('rotate-180');
+        }
+
+        function selectMobileWorkspace(mode, ev) {
+            if (ev && typeof ev.stopPropagation === 'function') {
+                ev.stopPropagation();
+            }
+            closeMobileWorkspaceMenu();
+            switchWorkspace(mode);
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('mobile-workspace-wrapper');
+            const menu = document.getElementById('mobile-workspace-dropdown');
+            if (!wrapper || !menu) return;
+            if (!wrapper.contains(e.target) && !menu.classList.contains('hidden')) {
+                closeMobileWorkspaceMenu();
+            }
+        });
 
         function loginAs(userId, silent = false) {
             window.currentUser = userId;
@@ -1281,6 +1371,9 @@
         }
 
         function switchWorkspace(mode) {
+            if (!window.currentUser) {
+                window.currentUser = 'userA';
+            }
             activeWorkspace = mode;
 
             const navBtns = {
@@ -1290,6 +1383,7 @@
             };
 
             Object.entries(navBtns).forEach(([key, btn]) => {
+                if (!btn) return;
                 if (key === mode) {
                     btn.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
                     btn.classList.remove('text-slate-600');
@@ -1299,37 +1393,80 @@
                 }
             });
 
+            // Sync Mobile Dropdown Trigger Label & Active State
+            const partnerName = (window.users && window.users[getPartnerId()])
+                ? window.users[getPartnerId()].name
+                : 'แฟน';
+            const mobileLabelEl = document.getElementById('mobile-ws-label');
+            const mobileIconEl = document.getElementById('mobile-ws-icon');
+            if (mobileLabelEl && mobileIconEl) {
+                if (mode === 'me') {
+                    mobileLabelEl.textContent = 'งานของฉัน';
+                    mobileIconEl.className = 'text-blue-500 shrink-0';
+                    mobileIconEl.innerHTML = `<i data-lucide="layout-dashboard" class="w-4 h-4"></i>`;
+                } else if (mode === 'partner') {
+                    mobileLabelEl.textContent = `งานของ${partnerName}`;
+                    mobileIconEl.className = 'text-pink-500 shrink-0';
+                    mobileIconEl.innerHTML = `<i data-lucide="eye" class="w-4 h-4"></i>`;
+                } else {
+                    mobileLabelEl.textContent = 'โหมดคู่กัน';
+                    mobileIconEl.className = 'text-rose-500 shrink-0';
+                    mobileIconEl.innerHTML = `<i data-lucide="heart" class="w-4 h-4 fill-rose-500"></i>`;
+                }
+            }
+
+            const mBtns = {
+                me: document.getElementById('m-nav-me'),
+                partner: document.getElementById('m-nav-partner'),
+                together: document.getElementById('m-nav-together')
+            };
+            Object.entries(mBtns).forEach(([key, btn]) => {
+                if (!btn) return;
+                if (key === mode) {
+                    btn.className = 'w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-50 text-blue-700 flex items-center gap-2 text-left whitespace-nowrap';
+                } else {
+                    btn.className = 'w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 text-left whitespace-nowrap';
+                }
+            });
+
             const taskSection = document.getElementById('section-tasks');
             const togetherSection = document.getElementById('section-together');
             const readonlyBanner = document.getElementById('readonly-banner');
             const addTaskBtn = document.getElementById('add-task-btn-wrapper');
 
             if (mode === 'together') {
-                taskSection.classList.add('hidden');
-                togetherSection.classList.remove('hidden');
-                readonlyBanner.classList.add('hidden');
-                renderTogetherMode();
+                if (taskSection) taskSection.classList.add('hidden');
+                if (togetherSection) togetherSection.classList.remove('hidden');
+                if (readonlyBanner) readonlyBanner.classList.add('hidden');
+                if (typeof window.renderTogetherMode === 'function') window.renderTogetherMode();
             } else {
-                taskSection.classList.remove('hidden');
-                togetherSection.classList.add('hidden');
+                if (taskSection) taskSection.classList.remove('hidden');
+                if (togetherSection) togetherSection.classList.add('hidden');
 
-                const targetUser = mode === 'me' ? window.users[window.currentUser] : window.users[getPartnerId()];
-                document.getElementById('workspace-title').innerHTML = mode === 'me' 
-                    ? `Dashboard งานของฉัน (${targetUser.name})` 
-                    : `Dashboard ของ${targetUser.name} <span class="text-xs bg-pink-100 text-pink-600 px-2.5 py-1 rounded-full font-medium">Read-Only</span>`;
-
-                if (mode === 'partner') {
-                    readonlyBanner.classList.remove('hidden');
-                    addTaskBtn.classList.add('hidden');
-                } else {
-                    readonlyBanner.classList.add('hidden');
-                    addTaskBtn.classList.remove('hidden');
+                const targetUser = mode === 'me'
+                    ? (window.users && window.users[window.currentUser])
+                    : (window.users && window.users[getPartnerId()]);
+                const wsTitle = document.getElementById('workspace-title');
+                if (wsTitle && targetUser) {
+                    wsTitle.innerHTML = mode === 'me' 
+                        ? `Dashboard งานของฉัน (${targetUser.name})` 
+                        : `Dashboard ของ${targetUser.name} <span class="text-xs bg-pink-100 text-pink-600 px-2.5 py-1 rounded-full font-medium">Read-Only</span>`;
                 }
 
-                renderTasks();
-                renderCalendar();
+                if (mode === 'partner') {
+                    if (readonlyBanner) readonlyBanner.classList.remove('hidden');
+                    if (addTaskBtn) addTaskBtn.classList.add('hidden');
+                } else {
+                    if (readonlyBanner) readonlyBanner.classList.add('hidden');
+                    if (addTaskBtn) addTaskBtn.classList.remove('hidden');
+                }
+
+                if (typeof window.renderTasks === 'function') window.renderTasks();
+                if (typeof renderCalendar === 'function') renderCalendar();
             }
-            lucide.createIcons();
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
         }
 
         // --- 3. BACKEND JSONP SYNC & LINE NOTIFICATION ENGINE ---
@@ -1667,7 +1804,7 @@
                     tr.className = 'hover:bg-slate-50/90 transition-colors';
                     tr.innerHTML = `
                         <td class="py-3 px-3 text-center font-medium text-slate-400 whitespace-nowrap">${idx + 1}</td>
-                        <td class="py-3 px-3 font-medium text-slate-800 ${task.status === 'completed' ? 'line-through text-slate-400' : ''}">${task.title}</td>
+                        <td class="task-list-title-cell py-3 px-4 font-medium text-slate-800 whitespace-nowrap"><span class="task-title-text whitespace-nowrap ${task.status === 'completed' ? 'line-through text-slate-400' : ''}">${task.title}</span></td>
                         <td class="py-3 px-3 whitespace-nowrap"><span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg whitespace-nowrap inline-block">${task.category}</span></td>
                         <td class="py-3 px-3 whitespace-nowrap"><span class="text-xs font-medium px-2.5 py-1 rounded-lg whitespace-nowrap inline-block ${priorityBadge}">${task.priority}</span></td>
                         <td class="py-3 px-3 whitespace-nowrap"><span class="text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap inline-block ${meta.badgeClass}">${meta.label}</span></td>
