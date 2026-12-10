@@ -235,9 +235,9 @@
 
                 <!-- User Profile, Compact LINE Push & Logout -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <button type="button" onclick="sendTaskSummaryToLine()" title="ส่งสรุปงานพร้อมกราฟวงกลมเข้า LINE ทันที" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold shadow-sm transition-colors flex items-center gap-1 whitespace-nowrap">
-                        <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i>
-                        <span class="hidden sm:inline">สรุป+กราฟ</span>
+                    <button type="button" onclick="sendTaskSummaryToLine()" title="ส่งสรุปงานเข้า LINE ทันที" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold shadow-sm transition-colors flex items-center gap-1 whitespace-nowrap">
+                        <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">สรุปงาน</span>
                     </button>
                     <button type="button" onclick="sendQuickLinePing()" title="ส่งข้อความแจ้งเตือนเข้า LINE ทันที" class="px-2.5 py-1.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-[11px] sm:text-xs font-semibold shadow-sm transition-colors flex items-center gap-1 whitespace-nowrap">
                         <i data-lucide="send" class="w-3.5 h-3.5"></i>
@@ -279,7 +279,7 @@
                         <h2 id="workspace-title" class="text-lg sm:text-2xl font-bold text-slate-800 flex flex-wrap items-center gap-2">
                             Dashboard งานของฉัน
                         </h2>
-                        <p id="workspace-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5 leading-relaxed">จัดการรายการงาน ติดตามความคืบหน้า และวางแผนรายวัน (สรุปกราฟวงกลมอัตโนมัติ 06:00 & 18:00 น.)</p>
+                        <p id="workspace-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5 leading-relaxed">จัดการรายการงาน ติดตามความคืบหน้า และวางแผนรายวัน (สรุปงานอัตโนมัติ 06:00 & 18:00 น.)</p>
                     </div>
                     <div id="add-task-btn-wrapper" class="shrink-0">
                         <button onclick="openTaskModal()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-sm font-medium shadow-md shadow-slate-900/10 flex items-center justify-center gap-2 transition-all whitespace-nowrap">
@@ -899,7 +899,23 @@
 
         function applySavedSnapshot(saved) {
             if (!saved || typeof saved !== 'object') return false;
-            if (saved.users) window.users = { ...window.users, ...saved.users };
+            if (saved.users && typeof saved.users === 'object') {
+                const nextUsers = { ...window.users };
+                ['userA', 'userB'].forEach((uid) => {
+                    if (saved.users[uid] && typeof saved.users[uid] === 'object') {
+                        const inc = saved.users[uid];
+                        const cur = nextUsers[uid] || {};
+                        const incTs = Number(inc.profileUpdatedAt || 0);
+                        const curTs = Number(cur.profileUpdatedAt || 0);
+                        if (curTs > incTs && cur.name) {
+                            nextUsers[uid] = { ...inc, ...cur };
+                        } else {
+                            nextUsers[uid] = { ...cur, ...inc };
+                        }
+                    }
+                });
+                window.users = nextUsers;
+            }
             if (Array.isArray(saved.tasks)) window.tasks = saved.tasks;
             if (Array.isArray(saved.notes)) window.notes = saved.notes;
             if (saved.coupleDates) window.coupleDates = { ...window.coupleDates, ...saved.coupleDates };
@@ -1017,13 +1033,30 @@
                     onSnapshot(sharedDocRef, (snapshot) => {
                         if (snapshot.exists()) {
                             const data = snapshot.data();
-                            if (data.users) window.users = data.users;
+                            if (data.users && typeof data.users === 'object') {
+                                const nextUsers = { ...window.users };
+                                ['userA', 'userB'].forEach((uid) => {
+                                    if (data.users[uid] && typeof data.users[uid] === 'object') {
+                                        const inc = data.users[uid];
+                                        const cur = nextUsers[uid] || {};
+                                        const incTs = Number(inc.profileUpdatedAt || 0);
+                                        const curTs = Number(cur.profileUpdatedAt || 0);
+                                        const recentlyEdited = curTs > 0 && (Date.now() - curTs < 120000);
+                                        if ((curTs > incTs || recentlyEdited) && cur.name) {
+                                            nextUsers[uid] = { ...inc, ...cur };
+                                        } else {
+                                            nextUsers[uid] = { ...cur, ...inc };
+                                        }
+                                    }
+                                });
+                                window.users = nextUsers;
+                            }
                             if (Array.isArray(data.tasks)) window.tasks = data.tasks;
                             if (Array.isArray(data.notes)) window.notes = data.notes;
                             if (data.coupleDates) window.coupleDates = data.coupleDates;
                             if (Array.isArray(data.sharedActivities)) window.sharedActivities = data.sharedActivities;
                             if (Array.isArray(data.photoMemories)) window.photoMemories = data.photoMemories;
-                            if (data.notifyConfig) window.notifyConfig = { ...window.notifyConfig, ...data.notifyConfig };
+                            if (data.notifyConfig) window.notifyConfig = data.notifyConfig;
 
                             window.saveAllLocalPersistence();
                             renderAccountList();
@@ -1081,8 +1114,8 @@
         const DEFAULT_APPS_SCRIPT_URL = "";
 
         window.users = {
-            userA: { id: 'userA', name: 'นนท์', username: '@non_dev', short: 'น', avatar: '', color: 'blue' },
-            userB: { id: 'userB', name: 'มายด์', username: '@mind_design', short: 'ม', avatar: '', color: 'pink' }
+            userA: { id: 'userA', name: 'นนท์', username: '@non_dev', short: 'น', avatar: '', color: 'blue', profileUpdatedAt: 0 },
+            userB: { id: 'userB', name: 'มายด์', username: '@mind_design', short: 'ม', avatar: '', color: 'pink', profileUpdatedAt: 0 }
         };
 
         window.currentUser = null;    // 'userA' or 'userB'
@@ -1258,6 +1291,7 @@
             if (!username.startsWith('@')) username = '@' + username;
 
             const existing = window.users[roleId] || {};
+            const nowTs = Date.now();
             window.users[roleId] = {
                 ...existing,
                 id: roleId,
@@ -1265,7 +1299,8 @@
                 username: username,
                 short: name.charAt(0),
                 avatar: pendingRegisterAvatar || existing.avatar || '',
-                color: roleId === 'userB' ? 'pink' : 'blue'
+                color: roleId === 'userB' ? 'pink' : 'blue',
+                profileUpdatedAt: nowTs
             };
 
             pendingRegisterAvatar = '';
@@ -1581,6 +1616,24 @@
                     if (res.users[uid] && typeof res.users[uid] === 'object') {
                         const incomingU = res.users[uid];
                         const localU = nextUsers[uid] || {};
+                        const defaultName = uid === 'userB' ? 'มายด์' : 'นนท์';
+                        const localTs = Number(localU.profileUpdatedAt || 0);
+                        const incomingTs = Number(incomingU.profileUpdatedAt || 0);
+                        const localHasCustomName = Boolean(localU.name && String(localU.name).trim() && String(localU.name).trim() !== defaultName);
+                        const incomingIsDefaultName = !incomingU.name || String(incomingU.name).trim() === defaultName;
+                        const recentlyEditedLocally = localHasCustomName && (Date.now() - localTs < 180000);
+
+                        if (localHasCustomName && (localTs > incomingTs || incomingIsDefaultName || recentlyEditedLocally)) {
+                            nextUsers[uid] = {
+                                ...localU,
+                                id: uid,
+                                short: localU.short || String(localU.name).trim().charAt(0),
+                                avatar: localU.avatar || incomingU.avatar || '',
+                                profileUpdatedAt: localTs || Date.now()
+                            };
+                            return;
+                        }
+
                         const mergedName = (incomingU.name && String(incomingU.name).trim())
                             ? String(incomingU.name).trim()
                             : (localU.name || '');
@@ -1598,7 +1651,8 @@
                             username: mergedUsername,
                             short: mergedShort,
                             color: incomingU.color || localU.color || (uid === 'userB' ? 'pink' : 'blue'),
-                            avatar: incomingU.avatar || localU.avatar || ''
+                            avatar: incomingU.avatar || localU.avatar || '',
+                            profileUpdatedAt: Math.max(localTs, incomingTs)
                         };
                     }
                 });
@@ -1685,7 +1739,8 @@
             const out = {};
             ['userA', 'userB'].forEach((uid) => {
                 const u = window.users[uid] || {};
-                const cleanName = (u.name && String(u.name).trim()) ? String(u.name).trim() : (uid === 'userB' ? 'มายด์' : 'นนท์');
+                const defaultName = uid === 'userB' ? 'มายด์' : 'นนท์';
+                const cleanName = (u.name && String(u.name).trim()) ? String(u.name).trim() : defaultName;
                 const cleanUser = (u.username && String(u.username).trim()) ? String(u.username).trim() : (uid === 'userB' ? '@mind_design' : '@non_dev');
                 const safeAvatar = (u.avatar && String(u.avatar).startsWith('data:image/') && String(u.avatar).length < 18000)
                     ? u.avatar
@@ -1696,7 +1751,8 @@
                     username: cleanUser,
                     short: u.short || cleanName.charAt(0),
                     color: u.color || (uid === 'userB' ? 'pink' : 'blue'),
-                    avatar: safeAvatar
+                    avatar: safeAvatar,
+                    profileUpdatedAt: Number(u.profileUpdatedAt || (cleanName !== defaultName ? Date.now() : 0))
                 };
             });
             return out;
@@ -1922,31 +1978,13 @@
             const me = window.users[window.currentUser] || { name: 'คู่รัก' };
 
             const summaryText =
-                `📊✨ สรุปงานน่ารักๆ ของคู่รัก (ส่งโดย ${me.name}) ✨📊\n` +
+                `📋✨ สรุปงานน่ารักๆ ของคู่รัก (ส่งโดย ${me.name}) ✨📋\n` +
                 `📌 งานทั้งหมด: ${total} งาน\n` +
                 `⏳ กำลังทำ: ${inProgress} งาน\n` +
                 `💖 เสร็จแล้ว: ${completed} งาน (${percent}%)\n` +
                 `เก่งมากเลยนะคะ/นะครับ ค่อยๆ ทำไปด้วยกันน้า 🥰🌷`;
 
-            const webhookUrl = getActiveBackendUrl();
-            if (webhookUrl && webhookUrl.includes('script.google.com')) {
-                showToast('กำลังสร้างกราฟวงกลมและส่งสรุปเข้า LINE...');
-                const res = await callAppsScriptJsonp({
-                    action: 'summary',
-                    total: total,
-                    inProgress: inProgress,
-                    completed: completed,
-                    ownerName: me.name,
-                    summaryText: summaryText
-                }, 8000);
-                if (res && res.status === 'ok') {
-                    showToast('ส่งสรุปงานพร้อมกราฟวงกลมเข้า LINE เรียบร้อยแล้ว! 📊');
-                } else {
-                    sendBotNotification(summaryText, true);
-                }
-            } else {
-                sendBotNotification(summaryText, true);
-            }
+            sendBotNotification(summaryText, true);
         }
 
         function testBotNotification() {
@@ -2126,25 +2164,6 @@
         let draggedTaskId = null;
         let touchClone = null;
 
-        function moveTaskToStatus(taskId, newStatus) {
-            if (!taskId || !newStatus || activeWorkspace === 'partner') return;
-            const task = window.tasks.find(t => t.id === taskId);
-            if (!task || task.status === newStatus) return;
-
-            const oldStatus = task.status;
-            task.status = newStatus;
-            const meta = statusMeta[newStatus];
-
-            window.syncToCloud();
-            renderTasks();
-            showToast(`อัปเดต "${task.title}" เป็น ${meta.label} (${meta.progress}%)`);
-
-            if (newStatus === 'completed' && oldStatus !== 'completed') {
-                const ownerName = window.users[task.owner].name;
-                sendBotNotification(`🎉✨ เย้! งานเสร็จสมบูรณ์ 100% ค่า/ครับ\nคุณ ${ownerName} ทำงาน "${task.title}" เสร็จเรียบร้อยแล้ว 🥰🌟`);
-            }
-        }
-
         function attachDragAndTouchEvents(card, taskId) {
             card.addEventListener('dragstart', (e) => {
                 draggedTaskId = taskId;
@@ -2240,6 +2259,26 @@
                     moveTaskToStatus(id, col.dataset.status);
                 });
             });
+        }
+
+        function moveTaskToStatus(taskId, newStatus) {
+            if (!taskId || !newStatus || activeWorkspace === 'partner') return;
+            const task = window.tasks.find(t => t.id === taskId);
+            if (!task || task.status === newStatus) return;
+
+            const prevStatus = task.status;
+            task.status = newStatus;
+            window.syncToCloud();
+            renderTasks();
+
+            const meta = statusMeta[newStatus];
+            const actorName = window.users[window.currentUser]?.name || 'คู่รัก';
+            if (newStatus === 'completed' && prevStatus !== 'completed') {
+                sendBotNotification(`🎉✨ เย้! งานเสร็จสมบูรณ์ 100% ค่า/ครับ\nคุณ ${actorName} ทำงาน "${task.title}" เสร็จแล้ว 🥰`);
+                showToast(`ยินดีด้วย! งาน "${task.title}" เสร็จสมบูรณ์ 100% 🎉`);
+            } else {
+                showToast(`อัปเดต "${task.title}" เป็น ${meta.label} (${meta.progress}%)`);
+            }
         }
 
         // --- 6. TASK CRUD MODAL ---
@@ -2338,7 +2377,9 @@
             const userTasks = window.tasks.filter(t => t.owner === ownerId);
 
             for (let i = 0; i < firstDay; i++) {
-                grid.innerHTML += `<div class="min-h-[42px] bg-slate-50/50 rounded-lg border border-slate-100"></div>`;
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'h-12 sm:h-14 rounded-xl bg-slate-50/50';
+                grid.appendChild(emptyCell);
             }
 
             for (let day = 1; day <= daysInMonth; day++) {
@@ -2346,23 +2387,26 @@
                 const dayTasks = userTasks.filter(t => t.dueDate === dateStr);
                 const isToday = dateStr === '2026-12-10';
 
-                let tasksHtml = dayTasks.slice(0, 2).map(t => `
-                    <div class="text-[9px] px-1 rounded truncate font-medium leading-tight ${t.status === 'completed' ? 'bg-emerald-100 text-emerald-700 line-through' : 'bg-blue-100 text-blue-700'}" title="${t.title}">
-                        ${t.title}
-                    </div>
-                `).join('');
+                const cell = document.createElement('div');
+                cell.className = `h-12 sm:h-14 p-1 rounded-xl border ${isToday ? 'border-blue-500 bg-blue-50/40' : 'border-slate-100 bg-white'} flex flex-col justify-between overflow-hidden`;
 
-                grid.innerHTML += `
-                    <div class="min-h-[42px] p-1 rounded-lg border ${isToday ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200/70 bg-white'} flex flex-col justify-between">
-                        <div class="flex justify-between items-center">
-                            <span class="text-[10px] font-bold ${isToday ? 'w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center' : 'text-slate-600'}">${day}</span>
-                            ${dayTasks.length > 2 ? `<span class="text-[8px] text-slate-400">+${dayTasks.length - 2}</span>` : ''}
-                        </div>
-                        <div class="space-y-0.5 overflow-hidden">
-                            ${tasksHtml}
-                        </div>
+                let tasksHtml = '';
+                dayTasks.slice(0, 2).forEach(t => {
+                    const dotColor = t.status === 'completed' ? 'bg-emerald-500 text-emerald-800 bg-emerald-50' :
+                                     t.priority === 'สูง' ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700';
+                    tasksHtml += `<div class="text-[9px] leading-tight px-1 py-0.5 rounded truncate font-medium ${dotColor}">${t.title}</div>`;
+                });
+                if (dayTasks.length > 2) {
+                    tasksHtml += `<div class="text-[9px] text-slate-400 font-semibold px-1">+${dayTasks.length - 2}</div>`;
+                }
+
+                cell.innerHTML = `
+                    <div class="flex items-center justify-between px-0.5">
+                        <span class="text-[11px] font-semibold ${isToday ? 'bg-blue-600 text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px]' : 'text-slate-700'}">${day}</span>
                     </div>
+                    <div class="space-y-0.5 overflow-hidden">${tasksHtml}</div>
                 `;
+                grid.appendChild(cell);
             }
         }
 
@@ -2459,7 +2503,6 @@
                 text,
                 time: timeStr
             };
-
             window.notes.push(noteObj);
             input.value = '';
             const senderName = window.users[window.currentUser]?.name || 'คู่รัก';
