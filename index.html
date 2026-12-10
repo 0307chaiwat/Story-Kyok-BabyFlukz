@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="CoupleSync">
     <meta name="theme-color" content="#ec4899">
-    <link rel="icon" type="image/svg+xml" href="https://github.com/0307chaiwat/our-todo-app/blob/main/shortcut-icon.png?raw=true">
+    <link rel="icon" type="image/png" href="https://github.com/0307chaiwat/our-todo-app/blob/main/shortcut-icon.png?raw=true">
     <link rel="apple-touch-icon" sizes="180x180" href="https://github.com/0307chaiwat/our-todo-app/blob/main/shortcut-icon.png?raw=true">
 
     <!-- Tailwind CSS -->
@@ -1106,7 +1106,7 @@
             { id: 't4', owner: 'userA', title: 'วิ่งออกกำลังกาย 5 กม.', category: 'สุขภาพ', priority: 'ต่ำ', status: 'todo', dueDate: '2026-12-09' },
             { id: 't5', owner: 'userB', title: 'ออกแบบแบนเนอร์โปรโมชั่นปีใหม่', category: 'งานประจำ', priority: 'สูง', status: 'prog50', dueDate: '2026-12-11' },
             { id: 't6', owner: 'userB', title: 'เตรียมของขวัญวันเกิดแฟน', category: 'ส่วนตัว', priority: 'สูง', status: 'prog80', dueDate: '2026-12-15' },
-            { id: 't7', owner: 'userB', title: 'เรียนคอร์ส UX/UI บทที่ 4', category: 'เรียน/พัฒนาตัวเอง', priority: 'ปานกลาง', status: 'completed', dueDate: '2026-12-04' }
+            { id: 't7', owner: 'userB', title: 'เรียนคอร์ส UX/UI บทที่ 4', category: 'เรียนรู้', priority: 'ปานกลาง', status: 'completed', dueDate: '2026-12-04' }
         ];
 
         // Couple Notes Chat
@@ -1257,12 +1257,14 @@
             if (!name) return;
             if (!username.startsWith('@')) username = '@' + username;
 
+            const existing = window.users[roleId] || {};
             window.users[roleId] = {
+                ...existing,
                 id: roleId,
                 name: name,
                 username: username,
                 short: name.charAt(0),
-                avatar: pendingRegisterAvatar || window.users[roleId].avatar,
+                avatar: pendingRegisterAvatar || existing.avatar || '',
                 color: roleId === 'userB' ? 'pink' : 'blue'
             };
 
@@ -1272,10 +1274,13 @@
             document.getElementById('reg-avatar-preview').innerHTML = `<i data-lucide="camera" class="w-6 h-6 mb-0.5"></i><span class="text-[10px] font-medium">ใส่รูปโปรไฟล์</span>`;
             document.getElementById('reg-avatar-preview').classList.add('border-dashed');
 
+            if (typeof window.saveAllLocalPersistence === 'function') {
+                window.saveAllLocalPersistence();
+            }
             renderAccountList();
-            window.syncToCloud();
             loginAs(roleId);
-            showToast(`สร้างบัญชี "${name}" เรียบร้อยแล้ว! 🎉`);
+            window.syncToCloud();
+            showToast(`บันทึกชื่อ/บัญชี "${name}" เรียบร้อยแล้ว! 🎉`);
         }
 
         function getPartnerId() {
@@ -1404,7 +1409,6 @@
                 }
             });
 
-            // Sync Mobile Dropdown Trigger Label & Active State
             const partnerName = (window.users && window.users[getPartnerId()])
                 ? window.users[getPartnerId()].name
                 : 'แฟน';
@@ -1480,7 +1484,7 @@
             }
         }
 
-        // --- 3. BACKEND JSONP SYNC & LINE NOTIFICATION ENGINE ---
+        // --- 3. BACKEND POST + JSONP SYNC & LINE NOTIFICATION ENGINE ---
         function callAppsScriptJsonp(paramsObj, timeoutMs = 6500) {
             return new Promise((resolve) => {
                 const webhookUrl = getActiveBackendUrl();
@@ -1529,6 +1533,22 @@
             });
         }
 
+        function postJsonToAppsScript(webhookUrl, payloadObj) {
+            if (!webhookUrl || !webhookUrl.includes('script.google.com')) {
+                return Promise.resolve(false);
+            }
+            try {
+                return fetch(webhookUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payloadObj)
+                }).then(() => true).catch(() => false);
+            } catch (err) {
+                return Promise.resolve(false);
+            }
+        }
+
         function mergeNotesFromBackend(incomingNotes) {
             if (!Array.isArray(incomingNotes) || incomingNotes.length === 0) return;
             const map = new Map();
@@ -1558,11 +1578,27 @@
             if (res.users && typeof res.users === 'object') {
                 const nextUsers = { ...window.users };
                 ['userA', 'userB'].forEach((uid) => {
-                    if (res.users[uid]) {
+                    if (res.users[uid] && typeof res.users[uid] === 'object') {
+                        const incomingU = res.users[uid];
+                        const localU = nextUsers[uid] || {};
+                        const mergedName = (incomingU.name && String(incomingU.name).trim())
+                            ? String(incomingU.name).trim()
+                            : (localU.name || '');
+                        const mergedUsername = (incomingU.username && String(incomingU.username).trim())
+                            ? String(incomingU.username).trim()
+                            : (localU.username || '');
+                        const mergedShort = (incomingU.short && String(incomingU.short).trim())
+                            ? String(incomingU.short).trim()
+                            : (mergedName ? mergedName.charAt(0) : (localU.short || ''));
                         nextUsers[uid] = {
-                            ...nextUsers[uid],
-                            ...res.users[uid],
-                            avatar: res.users[uid].avatar || nextUsers[uid].avatar || ''
+                            ...localU,
+                            ...incomingU,
+                            id: uid,
+                            name: mergedName,
+                            username: mergedUsername,
+                            short: mergedShort,
+                            color: incomingU.color || localU.color || (uid === 'userB' ? 'pink' : 'blue'),
+                            avatar: incomingU.avatar || localU.avatar || ''
                         };
                     }
                 });
@@ -1649,14 +1685,16 @@
             const out = {};
             ['userA', 'userB'].forEach((uid) => {
                 const u = window.users[uid] || {};
+                const cleanName = (u.name && String(u.name).trim()) ? String(u.name).trim() : (uid === 'userB' ? 'มายด์' : 'นนท์');
+                const cleanUser = (u.username && String(u.username).trim()) ? String(u.username).trim() : (uid === 'userB' ? '@mind_design' : '@non_dev');
                 const safeAvatar = (u.avatar && String(u.avatar).startsWith('data:image/') && String(u.avatar).length < 18000)
                     ? u.avatar
                     : ((u.avatar && !String(u.avatar).startsWith('data:')) ? u.avatar : '');
                 out[uid] = {
                     id: u.id || uid,
-                    name: u.name || '',
-                    username: u.username || '',
-                    short: u.short || '',
+                    name: cleanName,
+                    username: cleanUser,
+                    short: u.short || cleanName.charAt(0),
                     color: u.color || (uid === 'userB' ? 'pink' : 'blue'),
                     avatar: safeAvatar
                 };
@@ -1664,7 +1702,76 @@
             return out;
         }
 
+        function encodeShareHashPayload() {
+            try {
+                const lite = {
+                    u: buildCompactProfileForSync(),
+                    t: (window.tasks || []).slice(-60),
+                    n: (window.notes || []).slice(-40),
+                    d: window.coupleDates || null,
+                    w: getActiveBackendUrl() || ''
+                };
+                const jsonStr = JSON.stringify(lite);
+                if (jsonStr.length > 14000) return;
+                const bytes = new TextEncoder().encode(jsonStr);
+                let bin = '';
+                for (let i = 0; i < bytes.length; i++) {
+                    bin += String.fromCharCode(bytes[i]);
+                }
+                const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                history.replaceState(null, '', '#cs=' + b64);
+            } catch (e) {}
+        }
+
+        function decodeShareHashPayload() {
+            try {
+                const h = window.location.hash || '';
+                if (!h.startsWith('#cs=')) return false;
+                const b64Raw = h.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+                const pad = b64Raw.length % 4 ? '='.repeat(4 - (b64Raw.length % 4)) : '';
+                const bin = atob(b64Raw + pad);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) {
+                    bytes[i] = bin.charCodeAt(i);
+                }
+                const jsonStr = new TextDecoder().decode(bytes);
+                const parsed = JSON.parse(jsonStr);
+                if (!parsed || typeof parsed !== 'object') return false;
+
+                if (parsed.w && !getActiveBackendUrl()) {
+                    window.notifyConfig.webhookUrl = String(parsed.w).trim();
+                }
+                if (parsed.u && typeof parsed.u === 'object') {
+                    ['userA', 'userB'].forEach((uid) => {
+                        if (parsed.u[uid]) {
+                            window.users[uid] = {
+                                ...window.users[uid],
+                                ...parsed.u[uid],
+                                avatar: parsed.u[uid].avatar || window.users[uid].avatar || ''
+                            };
+                        }
+                    });
+                }
+                if (Array.isArray(parsed.t) && parsed.t.length > 0) {
+                    window.tasks = parsed.t;
+                }
+                if (Array.isArray(parsed.n) && parsed.n.length > 0) {
+                    mergeNotesFromBackend(parsed.n);
+                }
+                if (parsed.d && typeof parsed.d === 'object') {
+                    window.coupleDates = { ...window.coupleDates, ...parsed.d };
+                }
+                if (typeof window.saveAllLocalPersistence === 'function') {
+                    window.saveAllLocalPersistence();
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
         window.syncSharedStateToAppsScriptBackend = async function() {
+            encodeShareHashPayload();
             const webhookUrl = getActiveBackendUrl();
             if (!webhookUrl || !webhookUrl.includes('script.google.com')) return;
 
@@ -1691,15 +1798,21 @@
                 }))
             };
 
-            const stateJsonStr = JSON.stringify(payloadObj);
-            if (stateJsonStr.length < 7500) {
+            await postJsonToAppsScript(webhookUrl, {
+                action: 'saveState',
+                ...payloadObj
+            });
+
+            const stateJsonStr = JSON.stringify({
+                users: payloadObj.users,
+                coupleDates: payloadObj.coupleDates,
+                sharedActivities: payloadObj.sharedActivities
+            });
+            if (stateJsonStr.length < 3500) {
                 await callAppsScriptJsonp({
                     action: 'saveState',
-                    stateJson: stateJsonStr,
-                    tasksJson: JSON.stringify(compactTasks)
+                    stateJson: stateJsonStr
                 }, 7000);
-            } else if (typeof window.syncTasksToAppsScriptBackend === 'function') {
-                await window.syncTasksToAppsScriptBackend();
             }
         };
 
@@ -2565,8 +2678,17 @@
         });
 
         // Initialize Drop Zones, Account List & Icons on load
+        decodeShareHashPayload();
         setupKanbanDropZones();
         renderAccountList();
+        if (!window.currentUser) {
+            try {
+                const lastUid = localStorage.getItem('couplesync_last_user_v1');
+                if (lastUid && window.users[lastUid]) {
+                    loginAs(lastUid, true);
+                }
+            } catch (e) {}
+        }
         lucide.createIcons();
     </script>
 </body>
