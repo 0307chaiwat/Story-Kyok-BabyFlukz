@@ -102,7 +102,6 @@
 
             <!-- TAB 2: CREATE NEW ACCOUNT WITH PROFILE PICTURE -->
             <form id="auth-panel-register" onsubmit="handleCreateAccount(event)" class="hidden space-y-4 mb-5">
-                <!-- Profile Picture Upload -->
                 <div class="flex flex-col items-center">
                     <label for="reg-avatar-input" class="relative group cursor-pointer">
                         <div id="reg-avatar-preview" class="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-100 to-pink-100 border-2 border-dashed border-purple-300 flex flex-col items-center justify-center text-purple-500 overflow-hidden shadow-inner group-hover:border-purple-500 transition-all">
@@ -154,7 +153,6 @@
         <!-- TOP NAVBAR -->
         <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-                <!-- Brand -->
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 bg-gradient-to-tr from-blue-500 to-pink-500 rounded-xl flex items-center justify-center text-white shadow-sm">
                         <i data-lucide="heart-handshake" class="w-5 h-5"></i>
@@ -162,7 +160,6 @@
                     <span class="font-bold text-lg tracking-tight hidden sm:inline bg-gradient-to-r from-blue-600 to-pink-600 bg-clip-text text-transparent">CoupleSync</span>
                 </div>
 
-                <!-- Workspace Switcher (My Dashboard | Partner's Dashboard | Couple Together) -->
                 <nav class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/60 overflow-x-auto max-w-full">
                     <button id="nav-my-board" onclick="switchWorkspace('me')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap bg-white text-slate-800 shadow-sm">
                         <i data-lucide="layout-dashboard" class="w-4 h-4 text-blue-500"></i>
@@ -178,7 +175,6 @@
                     </button>
                 </nav>
 
-                <!-- User Profile & Logout -->
                 <div class="flex items-center gap-2.5">
                     <div id="header-user-avatar" class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-xs overflow-hidden border border-slate-200 shrink-0">
                         น
@@ -196,7 +192,7 @@
             </div>
         </header>
 
-        <!-- READ-ONLY BANNER (Shown when viewing Partner's Dashboard) -->
+        <!-- READ-ONLY BANNER -->
         <div id="readonly-banner" class="hidden bg-gradient-to-r from-pink-500 to-rose-500 text-white px-4 py-2 text-xs sm:text-sm text-center font-medium shadow-sm flex items-center justify-center gap-2">
             <i data-lucide="lock" class="w-4 h-4"></i>
             <span>คุณกำลังดู Dashboard ของ <b id="banner-partner-name">มายด์</b> ในโหมดดูอย่างเดียว (ไม่สามารถแก้ไข เพิ่ม หรือลากย้ายงานได้)</span>
@@ -205,12 +201,8 @@
         <!-- MAIN CONTENT CONTAINER -->
         <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-            <!-- ========================================== -->
-            <!-- SECTION 1: TASK DASHBOARD (ME & PARTNER)   -->
-            <!-- ========================================== -->
+            <!-- SECTION 1: TASK DASHBOARD -->
             <div id="section-tasks" class="space-y-6">
-                
-                <!-- Header & Add Task Action -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h2 id="workspace-title" class="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
@@ -228,7 +220,6 @@
 
                 <!-- KPI Stat Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <!-- Total Tasks -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">จำนวนงานทั้งหมด</p>
@@ -240,7 +231,6 @@
                         </div>
                     </div>
 
-                    <!-- Pending / In-Progress Tasks -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-amber-500 uppercase tracking-wider">จำนวนงานที่ค้าง / กำลังทำ</p>
@@ -252,7 +242,6 @@
                         </div>
                     </div>
 
-                    <!-- Completed Tasks -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-emerald-500 uppercase tracking-wider">จำนวนงานที่เสร็จแล้ว</p>
@@ -265,10 +254,8 @@
                     </div>
                 </div>
 
-                <!-- TOP ROW ABOVE TASK LIST: COUPLE CHAT NOTE (LEFT) + TASK CALENDAR (RIGHT) -->
+                <!-- TOP ROW: COUPLE CHAT NOTE + TASK CALENDAR -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                    
-                    <!-- LEFT (5 Cols): COMPACT COUPLE CHAT NOTE BOX -->
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
                         <div class="px-4 py-2.5 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 border-b border-slate-200/70 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2 min-w-0">
@@ -276,16 +263,12 @@
                                 <h3 class="font-bold text-xs sm:text-sm text-slate-800 whitespace-nowrap">กล่องโน้ต & แชทคู่รัก</h3>
                             </div>
                             <span id="cloud-sync-badge" class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1 whitespace-nowrap shrink-0">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Cloud Sync
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Saved Locally
                             </span>
                         </div>
 
-                        <!-- Chat Messages Area -->
-                        <div id="chat-messages" class="p-3 h-52 lg:flex-1 lg:min-h-[210px] lg:max-h-[250px] overflow-y-auto space-y-2 bg-slate-50/40">
-                            <!-- Messages populated by JS -->
-                        </div>
+                        <div id="chat-messages" class="p-3 h-52 lg:flex-1 lg:min-h-[210px] lg:max-h-[250px] overflow-y-auto space-y-2 bg-slate-50/40"></div>
 
-                        <!-- Quick Stickers & Input -->
                         <div class="p-2.5 bg-white border-t border-slate-100">
                             <div class="flex items-center gap-1 mb-2 overflow-x-auto pb-0.5">
                                 <button type="button" onclick="sendQuickNote('สู้ๆ นะคนเก่ง ❤️')" class="text-[11px] bg-pink-50 hover:bg-pink-100 text-pink-600 px-2 py-0.5 rounded-full transition-colors whitespace-nowrap">สู้ๆ นะ ❤️ </button>
@@ -302,7 +285,6 @@
                         </div>
                     </div>
 
-                    <!-- RIGHT (7 Cols): COMPACT TASK CALENDAR -->
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between mb-3">
@@ -324,7 +306,6 @@
                                 </div>
                             </div>
 
-                            <!-- Calendar Grid Header -->
                             <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
                                 <div class="text-rose-400">อา.</div>
                                 <div>จ.</div>
@@ -334,16 +315,12 @@
                                 <div>ศ.</div>
                                 <div class="text-blue-400">ส.</div>
                             </div>
-                            <!-- Calendar Days -->
-                            <div id="calendar-grid" class="grid grid-cols-7 gap-1">
-                                <!-- Populated by JS -->
-                            </div>
+                            <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
                         </div>
                     </div>
-
                 </div>
 
-                <!-- TASK LIST (TOP) & ALL TASK KANBAN BOARD (BOTTOM) -->
+                <!-- TASK LIST & ALL TASK KANBAN BOARD -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                     <div class="border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/50">
                         <div class="flex flex-wrap items-center gap-2">
@@ -357,7 +334,6 @@
                             </button>
                         </div>
 
-                        <!-- Filter by Category -->
                         <div class="flex items-center gap-2">
                             <span class="text-xs text-slate-500 whitespace-nowrap">ประเภท:</span>
                             <select id="filter-category" onchange="renderTasks()" class="text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -371,10 +347,7 @@
                         </div>
                     </div>
 
-                    <!-- COMBINED VIEW: TASK LIST (TOP) + ALL TASK KANBAN (BOTTOM) -->
                     <div id="view-board" class="divide-y divide-slate-200">
-                        
-                        <!-- PART 1: TASK LIST TABLE (TOP) -->
                         <div class="p-4 sm:p-5">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2 whitespace-nowrap">
@@ -397,14 +370,11 @@
                                             <th class="py-3 px-3 text-right w-20">จัดการ</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="task-list-tbody" class="divide-y divide-slate-100 text-sm">
-                                        <!-- Populated by JS -->
-                                    </tbody>
+                                    <tbody id="task-list-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
                                 </table>
                             </div>
                         </div>
 
-                        <!-- PART 2: ALL TASK KANBAN BOARD (BOTTOM) -->
                         <div class="p-4 sm:p-5 bg-slate-50/40">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
@@ -416,7 +386,6 @@
                             </div>
                             <div class="overflow-x-auto pb-2">
                                 <div class="grid grid-cols-5 gap-3.5 min-w-[1050px]" id="kanban-board">
-                                    <!-- Column 1: To-Do -->
                                     <div class="bg-slate-100/90 rounded-2xl p-3 border border-slate-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -428,7 +397,6 @@
                                         <div id="col-todo" data-status="todo" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
                                     </div>
 
-                                    <!-- Column 2: In Progress 30% -->
                                     <div class="bg-sky-50/80 rounded-2xl p-3 border border-sky-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -440,7 +408,6 @@
                                         <div id="col-prog30" data-status="prog30" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
                                     </div>
 
-                                    <!-- Column 3: In Progress 50% -->
                                     <div class="bg-blue-50/80 rounded-2xl p-3 border border-blue-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -452,7 +419,6 @@
                                         <div id="col-prog50" data-status="prog50" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
                                     </div>
 
-                                    <!-- Column 4: In Progress 80% -->
                                     <div class="bg-indigo-50/80 rounded-2xl p-3 border border-indigo-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -464,7 +430,6 @@
                                         <div id="col-prog80" data-status="prog80" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
                                     </div>
 
-                                    <!-- Column 5: Completed -->
                                     <div class="bg-emerald-50/80 rounded-2xl p-3 border border-emerald-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -478,18 +443,12 @@
                                 </div>
                             </div>
                         </div>
-
                     </div>
                 </div>
-
             </div>
 
-            <!-- ========================================== -->
-            <!-- SECTION 2: TOGETHER MODE (โหมดคู่กัน)       -->
-            <!-- ========================================== -->
+            <!-- SECTION 2: TOGETHER MODE -->
             <div id="section-together" class="hidden space-y-6">
-                
-                <!-- Couple Hero Banner (Anniversary & Birthdays) -->
                 <div class="bg-gradient-to-r from-rose-500 via-pink-500 to-purple-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
                     <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                         <div>
@@ -501,9 +460,7 @@
                             <p class="text-pink-100 text-sm mt-1">บันทึกวันสำคัญ แพลนสิ่งที่อยากทำด้วยกัน และเก็บภาพความประทับใจ</p>
                         </div>
 
-                        <!-- Date Counters -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <!-- Anniversary -->
                             <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center">
                                 <div class="text-xs text-pink-100 flex items-center justify-center gap-1">
                                     <i data-lucide="heart" class="w-3.5 h-3.5 fill-white"></i> วันครบรอบคบกัน
@@ -511,7 +468,6 @@
                                 <div id="days-together" class="text-2xl font-bold mt-1">0 วัน</div>
                                 <div id="anniversary-countdown" class="text-[11px] text-pink-100 mt-0.5">อีก 0 วันจะครบรอบ</div>
                             </div>
-                            <!-- Partner A Birthday -->
                             <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center">
                                 <div class="text-xs text-pink-100 flex items-center justify-center gap-1">
                                     <i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิดนนท์
@@ -519,7 +475,6 @@
                                 <div id="bday-a-countdown" class="text-2xl font-bold mt-1">อีก 0 วัน</div>
                                 <div id="bday-a-date-label" class="text-[11px] text-pink-100 mt-0.5">15 พ.ค.</div>
                             </div>
-                            <!-- Partner B Birthday -->
                             <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center">
                                 <div class="text-xs text-pink-100 flex items-center justify-center gap-1">
                                     <i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิดมายด์
@@ -530,7 +485,6 @@
                         </div>
                     </div>
 
-                    <!-- Edit Important Dates Button -->
                     <div class="relative z-10 mt-4 pt-4 border-t border-white/20 flex justify-end">
                         <button onclick="openDatesModal()" class="text-xs bg-white/20 hover:bg-white/30 px-3.5 py-1.5 rounded-xl font-medium flex items-center gap-1.5 transition-colors">
                             <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> ตั้งค่าวันครบรอบ & วันเกิด
@@ -538,10 +492,109 @@
                     </div>
                 </div>
 
-                <!-- Two Columns: Shared Activities Checklist & Photo Album -->
+                <!-- SURPRISE ZONE -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-gradient-to-br from-rose-50 via-pink-50/70 to-amber-50/60 rounded-2xl border border-rose-200/80 shadow-sm p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-sm">
+                                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                    </span>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-sm sm:text-base">เซอร์ไพรส์วันครบรอบ (เปิดดูได้ทันที)</h3>
+                                        <p class="text-[11px] text-rose-600 font-medium">พร้อมแสดงให้เห็นและแก้ไขข้อความความในใจได้ตลอด</p>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="openSurpriseModal('anniversary')" class="text-xs bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 px-3 py-1.5 rounded-xl font-medium flex items-center gap-1 transition-colors whitespace-nowrap">
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> แก้ไขเซอร์ไพรส์
+                                </button>
+                            </div>
+
+                            <div class="bg-white/85 backdrop-blur-sm rounded-2xl p-4 border border-rose-100 space-y-3">
+                                <div id="anniv-surprise-photo-wrap" class="w-full h-44 rounded-xl overflow-hidden bg-rose-100/60">
+                                    <img id="anniv-surprise-photo" src="https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=800&q=80" alt="Anniversary Surprise" onerror="this.src='https://placehold.co/800x400/ffe4e6/e11d48?text=Anniversary+Surprise'" class="w-full h-full object-cover">
+                                </div>
+                                <div>
+                                    <h4 id="anniv-surprise-title" class="font-bold text-slate-800 text-sm sm:text-base">ถึงคนพิเศษของเรา ❤️</h4>
+                                    <p id="anniv-surprise-message" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed whitespace-pre-line"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-indigo-50 via-purple-50/70 to-pink-50/60 rounded-2xl border border-purple-200/80 shadow-sm p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-sm">
+                                        <i data-lucide="gift" class="w-4 h-4"></i>
+                                    </span>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800 text-sm sm:text-base">เซอร์ไพรส์วันเกิด (นับถอยหลังรอเปิด)</h3>
+                                        <p id="bday-surprise-target-label" class="text-[11px] text-purple-600 font-medium">จะเปิดอัตโนมัติเมื่อถึงวันเกิดที่กำหนด</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="bday-preview-toggle-btn" onclick="toggleBirthdayPreview()" class="text-[11px] bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-1.5 rounded-xl font-medium transition-colors whitespace-nowrap">
+                                        แอบดูตัวอย่าง
+                                    </button>
+                                    <button type="button" onclick="openSurpriseModal('birthday')" class="text-xs bg-white hover:bg-purple-50 text-purple-600 border border-purple-200 px-3 py-1.5 rounded-xl font-medium flex items-center gap-1 transition-colors whitespace-nowrap">
+                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> เตรียมเซอร์ไพรส์
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="bday-surprise-locked-box" class="bg-white/90 rounded-2xl p-5 border border-purple-100 text-center space-y-3">
+                                <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 mx-auto flex items-center justify-center">
+                                    <i data-lucide="lock" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <span class="inline-block text-[11px] font-semibold bg-purple-100 text-purple-700 px-3 py-0.5 rounded-full mb-1">
+                                        🔒 ยังไม่ถึงเวลาเปิดเซอร์ไพรส์
+                                    </span>
+                                    <h4 class="font-bold text-slate-800 text-sm sm:text-base">กล่องเซอร์ไพรส์วันเกิดกำลังนับถอยหลัง</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">ตอนนี้สามารถเปิดดูได้เฉพาะ "เซอร์ไพรส์วันครบรอบ" ด้านข้างก่อนนะครับ</p>
+                                </div>
+
+                                <div id="bday-countdown-timer" class="grid grid-cols-4 gap-2 max-w-sm mx-auto pt-1">
+                                    <div class="bg-purple-50 border border-purple-100 rounded-xl p-2">
+                                        <div id="cd-days" class="text-lg sm:text-xl font-bold text-purple-700">00</div>
+                                        <div class="text-[10px] text-slate-500">วัน</div>
+                                    </div>
+                                    <div class="bg-purple-50 border border-purple-100 rounded-xl p-2">
+                                        <div id="cd-hours" class="text-lg sm:text-xl font-bold text-purple-700">00</div>
+                                        <div class="text-[10px] text-slate-500">ชั่วโมง</div>
+                                    </div>
+                                    <div class="bg-purple-50 border border-purple-100 rounded-xl p-2">
+                                        <div id="cd-mins" class="text-lg sm:text-xl font-bold text-purple-700">00</div>
+                                        <div class="text-[10px] text-slate-500">นาที</div>
+                                    </div>
+                                    <div class="bg-purple-50 border border-purple-100 rounded-xl p-2">
+                                        <div id="cd-secs" class="text-lg sm:text-xl font-bold text-purple-700">00</div>
+                                        <div class="text-[10px] text-slate-500">วินาที</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="bday-surprise-unlocked-box" class="hidden bg-white/90 rounded-2xl p-4 border border-purple-200 space-y-3">
+                                <div id="bday-unlock-badge" class="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">
+                                    🎉 ถึงวันเซอร์ไพรส์วันเกิดแล้ว!
+                                </div>
+                                <div class="w-full h-44 rounded-xl overflow-hidden bg-purple-100/60">
+                                    <img id="bday-surprise-photo" src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=800&q=80" alt="Birthday Surprise" onerror="this.src='https://placehold.co/800x400/f3e8ff/7e22ce?text=Happy+Birthday'" class="w-full h-full object-cover">
+                                </div>
+                                <div>
+                                    <h4 id="bday-surprise-title" class="font-bold text-slate-800 text-sm sm:text-base">สุขสันต์วันเกิดนะคนเก่ง 🎂</h4>
+                                    <p id="bday-surprise-message" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed whitespace-pre-line"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SHARED ACTIVITIES & PHOTOS -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    
-                    <!-- Left 5 Cols: Shared Activities / Bucket List -->
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
                         <div class="flex items-center justify-between mb-4">
                             <div class="flex items-center gap-2">
@@ -553,7 +606,6 @@
                             <span id="shared-activity-progress" class="text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">0/0 สำเร็จ</span>
                         </div>
 
-                        <!-- Add Activity Form -->
                         <form onsubmit="handleAddSharedActivity(event)" class="flex gap-2 mb-4">
                             <input type="text" id="shared-activity-input" placeholder="เพิ่มกิจกรรม เช่น ไปดูหนัง, เที่ยวทะเล..." required class="flex-1 bg-slate-100 border-0 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
                             <button type="submit" class="px-3.5 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-1">
@@ -561,13 +613,9 @@
                             </button>
                         </form>
 
-                        <!-- Checklist Items -->
-                        <div id="shared-activities-list" class="space-y-2 flex-1 overflow-y-auto max-h-[380px]">
-                            <!-- Populated by JS -->
-                        </div>
+                        <div id="shared-activities-list" class="space-y-2 flex-1 overflow-y-auto max-h-[380px]"></div>
                     </div>
 
-                    <!-- Right 7 Cols: Photo Memories Gallery -->
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <div class="flex items-center gap-2">
@@ -584,23 +632,15 @@
                             </button>
                         </div>
 
-                        <!-- Photo Grid -->
-                        <div id="photo-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <!-- Populated by JS -->
-                        </div>
+                        <div id="photo-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
                     </div>
-
                 </div>
             </div>
 
         </main>
     </div>
 
-    <!-- ========================================== -->
-    <!-- MODALS                                     -->
-    <!-- ========================================== -->
-
-    <!-- 1. ADD / EDIT TASK MODAL -->
+    <!-- MODALS -->
     <div id="task-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
             <div class="flex items-center justify-between mb-4">
@@ -659,7 +699,6 @@
         </div>
     </div>
 
-    <!-- 2. EDIT COUPLE DATES MODAL -->
     <div id="dates-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-4">
@@ -689,7 +728,6 @@
         </div>
     </div>
 
-    <!-- 3. ADD PHOTO MEMORY MODAL -->
     <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-4">
@@ -719,7 +757,6 @@
         </div>
     </div>
 
-    <!-- 4. BOT NOTIFICATION SETTINGS MODAL (TELEGRAM / LINE) -->
     <div id="notify-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-3">
@@ -776,146 +813,56 @@
         </div>
     </div>
 
-    <!-- FIREBASE CLOUD SYNC + LOCAL STORAGE PERSISTENCE MODULE -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'couple-sync-default';
-        const LOCAL_STORAGE_KEY = 'couplesync_state_v1';
-        let db = null;
-        let auth = null;
-        let isCloudReady = false;
-
-        // Hydrate state from localStorage immediately so user edits always persist
-        function loadFromLocalStorage() {
-            try {
-                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-                if (!raw) return;
-                const saved = JSON.parse(raw);
-                if (saved.users) window.users = saved.users;
-                if (Array.isArray(saved.tasks)) window.tasks = saved.tasks;
-                if (Array.isArray(saved.notes)) window.notes = saved.notes;
-                if (saved.coupleDates) window.coupleDates = saved.coupleDates;
-                if (Array.isArray(saved.sharedActivities)) window.sharedActivities = saved.sharedActivities;
-                if (Array.isArray(saved.photoMemories)) window.photoMemories = saved.photoMemories;
-                if (saved.notifyConfig) window.notifyConfig = { ...window.notifyConfig, ...saved.notifyConfig };
-            } catch (e) {
-                console.warn("LocalStorage load warning:", e);
-            }
-        }
-
-        function saveToLocalStorage() {
-            try {
-                const payload = {
-                    users: window.users,
-                    tasks: window.tasks,
-                    notes: window.notes,
-                    coupleDates: window.coupleDates,
-                    sharedActivities: window.sharedActivities,
-                    photoMemories: window.photoMemories,
-                    notifyConfig: window.notifyConfig,
-                    updatedAt: new Date().toISOString()
-                };
-                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
-            } catch (e) {
-                console.warn("LocalStorage save warning (possibly quota exceeded):", e);
-            }
-        }
-
-        loadFromLocalStorage();
-
-        async function initCloudSync() {
-            try {
-                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                    const firebaseConfig = typeof __firebase_config === 'string'
-                        ? JSON.parse(__firebase_config)
-                        : __firebase_config;
-                    const app = initializeApp(firebaseConfig);
-                    db = getFirestore(app);
-                    auth = getAuth(app);
-
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-
-                    isCloudReady = true;
-                    const badge = document.getElementById('cloud-sync-badge');
-                    if (badge) {
-                        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Cloud Sync Active`;
-                    }
-
-                    const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'couple_workspace', 'main_state');
-
-                    onSnapshot(sharedDocRef, (snapshot) => {
-                        if (snapshot.exists()) {
-                            const data = snapshot.data();
-                            if (data.users) window.users = data.users;
-                            if (Array.isArray(data.tasks)) window.tasks = data.tasks;
-                            if (Array.isArray(data.notes)) window.notes = data.notes;
-                            if (data.coupleDates) window.coupleDates = data.coupleDates;
-                            if (Array.isArray(data.sharedActivities)) window.sharedActivities = data.sharedActivities;
-                            if (Array.isArray(data.photoMemories)) window.photoMemories = data.photoMemories;
-                            if (data.notifyConfig) window.notifyConfig = { ...window.notifyConfig, ...data.notifyConfig };
-
-                            saveToLocalStorage();
-                            renderAccountList();
-                            if (window.currentUser) {
-                                updateHeaderProfileUI();
-                                window.renderTasks();
-                                window.renderNotes();
-                                window.renderTogetherMode();
-                            }
-                        } else {
-                            window.syncToCloud();
-                        }
-                    }, (err) => {
-                        console.warn("Cloud listener warning:", err);
-                    });
-                }
-            } catch (e) {
-                console.warn("Running with LocalStorage persistence:", e);
-            }
-        }
-
-        window.syncToCloud = async function() {
-            // Always persist locally first so data is never lost across refreshes
-            saveToLocalStorage();
-
-            if (!isCloudReady || !db || !auth?.currentUser) return;
-            try {
-                const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'couple_workspace', 'main_state');
-                await setDoc(sharedDocRef, {
-                    users: window.users,
-                    tasks: window.tasks,
-                    notes: window.notes,
-                    coupleDates: window.coupleDates,
-                    sharedActivities: window.sharedActivities,
-                    photoMemories: window.photoMemories,
-                    notifyConfig: window.notifyConfig,
-                    updatedAt: new Date().toISOString()
-                }, { merge: true });
-            } catch (e) {
-                console.error("Failed to sync to cloud:", e);
-            }
-        };
-
-        initCloudSync();
-    </script>
+    <div id="surprise-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="surprise-modal-title" class="text-lg font-bold text-slate-800">ตั้งค่าข้อความเซอร์ไพรส์</h3>
+                <button type="button" onclick="closeSurpriseModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleSaveSurprise(event)" class="space-y-4">
+                <input type="hidden" id="surprise-type">
+                <div id="surprise-bday-target-group" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เป้าหมายวันเกิดที่จะปลดล็อก</label>
+                    <select id="surprise-bday-target" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                        <option value="bdayA">วันเกิดฝั่งที่ 1</option>
+                        <option value="bdayB">วันเกิดฝั่งที่ 2</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">หัวข้อเซอร์ไพรส์ *</label>
+                    <input type="text" id="surprise-heading" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ข้อความเซอร์ไพรส์ *</label>
+                    <textarea id="surprise-text" rows="4" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รูปภาพเซอร์ไพรส์ (ไม่บังคับ)</label>
+                    <input type="file" id="surprise-photo-input" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:font-semibold file:bg-pink-50 file:text-pink-700">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeSurpriseModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-rose-500 hover:bg-rose-600 text-white">บันทึกเซอร์ไพรส์</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <script>
         // --- 1. APPLICATION STATE ---
+        const LOCAL_STORAGE_KEY = 'couplesync_state_v1';
+        const SESSION_USER_KEY = 'couplesync_last_user_v1';
+
         window.users = {
             userA: { id: 'userA', name: 'นนท์', username: '@non_dev', short: 'น', avatar: '', color: 'blue' },
             userB: { id: 'userB', name: 'มายด์', username: '@mind_design', short: 'ม', avatar: '', color: 'pink' }
         };
 
-        window.currentUser = null;    // 'userA' or 'userB'
-        let activeWorkspace = 'me';   // 'me', 'partner', 'together'
-        let currentCalendarDate = new Date(2026, 11, 8); // Dec 2026
+        window.currentUser = null;
+        let activeWorkspace = 'me';
+        let currentCalendarDate = new Date(2026, 11, 8);
         let pendingRegisterAvatar = '';
 
         const statusMeta = {
@@ -926,7 +873,6 @@
             completed: { label: 'Completed', progress: 100, badgeClass: 'bg-emerald-100 text-emerald-700', barClass: 'bg-emerald-500' }
         };
 
-        // Initial Mock Tasks
         window.tasks = [
             { id: 't1', owner: 'userA', title: 'สรุปรายงานยอดขายประจำเดือน', category: 'งานประจำ', priority: 'สูง', status: 'prog80', dueDate: '2026-12-10' },
             { id: 't2', owner: 'userA', title: 'โอนเงินออมเข้าบัญชีคู่รัก', category: 'การเงิน', priority: 'สูง', status: 'completed', dueDate: '2026-12-05' },
@@ -937,21 +883,18 @@
             { id: 't7', owner: 'userB', title: 'เรียนคอร์ส UX/UI บทที่ 4', category: 'เรียน/พัฒนาตัวเอง', priority: 'ปานกลาง', status: 'completed', dueDate: '2026-12-04' }
         ];
 
-        // Couple Notes Chat
         window.notes = [
             { id: 'n1', sender: 'userA', text: 'วันนี้ประชุมบ่าย 2 เสร็จแล้วเดี๋ยวโทรหานะครับ ❤️', time: '10:15' },
             { id: 'n2', sender: 'userB', text: 'โอเคค่า ตั้งใจทำงานนะคนเก่ง อย่าลืมทานข้าวเที่ยงด้วยนะ 🍱', time: '10:18' },
             { id: 'n3', sender: 'userA', text: 'รับทราบครับผม! เย็นนี้เจอกันนะ 🥰', time: '10:20' }
         ];
 
-        // Couple Special Dates
         window.coupleDates = {
             anniversary: '2024-02-14',
             bdayA: '1998-05-15',
             bdayB: '1999-10-22'
         };
 
-        // Shared Activities Checklist
         window.sharedActivities = [
             { id: 'sa1', title: 'ไปดูหนังรอบดึกด้วยกันสุดสัปดาห์นี้', done: true },
             { id: 'sa2', title: 'ทริปแคมป์ปิ้งดูดาวที่เขาใหญ่', done: false },
@@ -959,7 +902,6 @@
             { id: 'sa4', title: 'วิ่งมาราธอนระยะ 10K คู่กัน', done: false }
         ];
 
-        // Photo Memories
         window.photoMemories = [
             {
                 id: 'pm1',
@@ -975,13 +917,73 @@
             }
         ];
 
-        // Bot Notification Config
         window.notifyConfig = {
             provider: 'telegram',
             token: '',
             chatId: '',
             webhookUrl: '',
             enabled: false
+        };
+
+        window.surprises = {
+            anniversary: {
+                title: 'เซอร์ไพรส์วันครบรอบของเรา ❤️',
+                message: 'ขอบคุณที่อยู่ข้างกันเสมอมา ทุกวันที่ได้ใช้เวลาร่วมกันมีความหมายมากเลยนะ ขอให้อยู่สร้างความทรงจำดีๆ แบบนี้ไปด้วยกันนานๆ เลยครับ/ค่ะ',
+                photo: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=800&q=80'
+            },
+            birthday: {
+                targetKey: 'bdayB',
+                title: 'สุขสันต์วันเกิดนะคนเก่งของฉัน 🎂✨',
+                message: 'ขอให้ปีนี้เป็นปีที่ใจดีกับคุณมากๆ สุขภาพแข็งแรง ยิ้มได้เยอะๆ และสมหวังในทุกสิ่งที่ตั้งใจไว้นะครับ/ค่ะ',
+                photo: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=800&q=80'
+            }
+        };
+
+        let birthdayPreviewMode = false;
+        let birthdayCountdownInterval = null;
+
+        function loadSavedState() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (!saved) return;
+
+                if (saved.users) window.users = { ...window.users, ...saved.users };
+                if (Array.isArray(saved.tasks)) window.tasks = saved.tasks;
+                if (Array.isArray(saved.notes)) window.notes = saved.notes;
+                if (saved.coupleDates) window.coupleDates = { ...window.coupleDates, ...saved.coupleDates };
+                if (Array.isArray(saved.sharedActivities)) window.sharedActivities = saved.sharedActivities;
+                if (Array.isArray(saved.photoMemories)) window.photoMemories = saved.photoMemories;
+                if (saved.notifyConfig) window.notifyConfig = { ...window.notifyConfig, ...saved.notifyConfig };
+                if (saved.surprises) {
+                    window.surprises = {
+                        anniversary: { ...window.surprises.anniversary, ...(saved.surprises.anniversary || {}) },
+                        birthday: { ...window.surprises.birthday, ...(saved.surprises.birthday || {}) }
+                    };
+                }
+            } catch (err) {
+                console.warn('Load saved state error:', err);
+            }
+        }
+
+        window.syncToCloud = function() {
+            try {
+                const payload = {
+                    users: window.users,
+                    tasks: window.tasks,
+                    notes: window.notes,
+                    coupleDates: window.coupleDates,
+                    sharedActivities: window.sharedActivities,
+                    photoMemories: window.photoMemories,
+                    notifyConfig: window.notifyConfig,
+                    surprises: window.surprises,
+                    updatedAt: new Date().toISOString()
+                };
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                console.warn('Save state warning:', err);
+            }
         };
 
         // --- 2. AUTHENTICATION, ACCOUNT CREATION & NAVIGATION ---
@@ -1121,8 +1123,9 @@
             }
         }
 
-        function loginAs(userId) {
+        function loginAs(userId, silent = false) {
             window.currentUser = userId;
+            try { localStorage.setItem(SESSION_USER_KEY, userId); } catch (e) {}
             const me = window.users[window.currentUser];
 
             document.getElementById('login-screen').classList.add('hidden');
@@ -1134,11 +1137,12 @@
             renderCalendar();
             renderTogetherMode();
             checkUpcomingDeadlinesAndDates();
-            showToast(`ยินดีต้อนรับคุณ${me.name}! ซิงค์ข้อมูลเรียบร้อย`);
+            if (!silent) showToast(`ยินดีต้อนรับคุณ${me.name}! บันทึกข้อมูลเรียบร้อย`);
         }
 
         function logout() {
             window.currentUser = null;
+            try { localStorage.removeItem(SESSION_USER_KEY); } catch (e) {}
             renderAccountList();
             document.getElementById('main-app').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
@@ -1196,7 +1200,7 @@
             lucide.createIcons();
         }
 
-        // --- 3. BOT NOTIFICATION ENGINE (TELEGRAM / LINE) ---
+        // --- 3. BOT NOTIFICATION ENGINE ---
         function toggleNotifyFields() {
             const provider = document.getElementById('notify-provider').value;
             const tokenGroup = document.getElementById('notify-token-group');
@@ -1246,11 +1250,6 @@
             showToast('บันทึกการตั้งค่า Bot แจ้งเตือนเรียบร้อยแล้ว');
         }
 
-        /**
-         * Sends notification to Telegram or LINE.
-         * For Google Apps Script / Make / Zapier webhooks, uses text/plain + no-cors when needed
-         * so browser CORS preflight does not block delivery to /exec endpoints.
-         */
         async function sendBotNotification(messageText, forceSend = false) {
             const cfg = window.notifyConfig;
             if (!cfg.enabled && !forceSend) return;
@@ -1291,7 +1290,6 @@
                     if (cfg.webhookUrl) {
                         const isAppsScript = cfg.webhookUrl.includes('script.google.com');
                         if (isAppsScript) {
-                            // Try both fetch(no-cors) and GET JSONP fallback so browser/extension blocks rarely stop delivery
                             await fetch(cfg.webhookUrl, {
                                 method: 'POST',
                                 mode: 'no-cors',
@@ -1375,8 +1373,7 @@
                             if (resp.ok) {
                                 showToast('ส่งข้อความทดสอบเข้า LINE สำเร็จ! 🎉');
                             } else {
-                                const errText = await resp.text().catch(() => '');
-                                showToast(`ส่ง LINE ไม่สำเร็จ (${resp.status}) แนะนำให้ใช้ Webhook URL แทนครับ ${errText ? '' : ''}`);
+                                showToast(`ส่ง LINE ไม่สำเร็จ (${resp.status}) แนะนำให้ใช้ Webhook URL แทนครับ`);
                             }
                         }
                     } else if (forceSend) {
@@ -1410,7 +1407,7 @@
             });
         }
 
-        // --- 4. TASK RENDERING (STATS, TASK LIST & KANBAN BOARD) ---
+        // --- 4. TASK RENDERING ---
         function getTargetOwnerId() {
             return activeWorkspace === 'me' ? window.currentUser : getPartnerId();
         }
@@ -1425,7 +1422,6 @@
                 userTasks = userTasks.filter(t => t.category === categoryFilter);
             }
 
-            // 1. Update KPI Cards
             const allOwnerTasks = window.tasks.filter(t => t.owner === ownerId);
             const totalCount = allOwnerTasks.length;
             const completedCount = allOwnerTasks.filter(t => t.status === 'completed').length;
@@ -1437,7 +1433,6 @@
             document.getElementById('stat-completed').textContent = completedCount;
             document.getElementById('stat-percent').textContent = `สำเร็จ ${percent}%`;
 
-            // 2. Render Task List Table (TOP)
             const tbody = document.getElementById('task-list-tbody');
             tbody.innerHTML = '';
 
@@ -1479,7 +1474,6 @@
                 });
             }
 
-            // 3. Render Kanban Columns (BOTTOM)
             const statuses = ['todo', 'prog30', 'prog50', 'prog80', 'completed'];
             statuses.forEach(st => {
                 const colEl = document.getElementById(`col-${st}`);
@@ -1530,7 +1524,7 @@
             lucide.createIcons();
         };
 
-        // --- 5. ROBUST DRAG & DROP (DESKTOP MOUSE + MOBILE TOUCH) ---
+        // --- 5. DRAG & DROP ---
         let draggedTaskId = null;
         let touchClone = null;
 
@@ -1861,7 +1855,7 @@
             sendBotNotification(`💌 <b>โน้ตใหม่จาก ${senderName}</b>\n"${text}"`);
         }
 
-        // --- 9. TOGETHER MODE (DATES, SHARED ACTIVITIES, PHOTOS) ---
+        // --- 9. TOGETHER MODE ---
         window.renderTogetherMode = function() {
             const today = new Date('2026-12-08');
             const annivStart = new Date(window.coupleDates.anniversary);
@@ -1873,6 +1867,8 @@
             document.getElementById('bday-a-date-label').textContent = formatShortThaiDate(window.coupleDates.bdayA);
             document.getElementById('bday-b-countdown').textContent = `อีก ${getDaysUntilNextOccurrence(window.coupleDates.bdayB, today)} วัน`;
             document.getElementById('bday-b-date-label').textContent = formatShortThaiDate(window.coupleDates.bdayB);
+
+            renderSurpriseSections();
 
             const listEl = document.getElementById('shared-activities-list');
             listEl.innerHTML = '';
@@ -2008,6 +2004,163 @@
             showToast('ลบรูปภาพแล้ว');
         }
 
+        // --- 9B. ANNIVERSARY & BIRTHDAY SURPRISE COUNTDOWN / UNLOCK ---
+        function getNextOccurrenceDate(dateStr, nowDate) {
+            const [, m, d] = String(dateStr || '2026-12-25').split('-').map(Number);
+            let target = new Date(nowDate.getFullYear(), (m || 1) - 1, d || 1, 0, 0, 0, 0);
+            const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), 0, 0, 0, 0);
+            if (target < todayStart) {
+                target = new Date(nowDate.getFullYear() + 1, (m || 1) - 1, d || 1, 0, 0, 0, 0);
+            }
+            return target;
+        }
+
+        function isBirthdayUnlockedToday(dateStr, nowDate) {
+            const [, m, d] = String(dateStr || '').split('-').map(Number);
+            const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), 0, 0, 0, 0);
+            const thisYearBday = new Date(nowDate.getFullYear(), (m || 1) - 1, d || 1, 0, 0, 0, 0);
+            return todayStart.getTime() === thisYearBday.getTime();
+        }
+
+        function updateBirthdayCountdownDisplay() {
+            const lockedBox = document.getElementById('bday-surprise-locked-box');
+            const unlockedBox = document.getElementById('bday-surprise-unlocked-box');
+            const badgeEl = document.getElementById('bday-unlock-badge');
+            const previewBtn = document.getElementById('bday-preview-toggle-btn');
+            if (!lockedBox || !unlockedBox) return;
+
+            const targetKey = window.surprises.birthday.targetKey || 'bdayB';
+            const bdayDateStr = targetKey === 'bdayA' ? window.coupleDates.bdayA : window.coupleDates.bdayB;
+            const now = new Date();
+            const isTodayBday = isBirthdayUnlockedToday(bdayDateStr, now);
+            const shouldShowUnlocked = isTodayBday || birthdayPreviewMode;
+
+            if (previewBtn) {
+                previewBtn.textContent = birthdayPreviewMode ? 'ปิดตัวอย่าง' : 'แอบดูตัวอย่าง';
+            }
+
+            if (shouldShowUnlocked) {
+                lockedBox.classList.add('hidden');
+                unlockedBox.classList.remove('hidden');
+                if (badgeEl) {
+                    badgeEl.textContent = isTodayBday
+                        ? `🎉 ถึงวันเกิดแล้ว (${formatShortThaiDate(bdayDateStr)}) เปิดกล่องเซอร์ไพรส์ได้เลย!`
+                        : `👀 โหมดแอบดูตัวอย่าง (จะเปิดจริงเมื่อถึงวันที่ ${formatShortThaiDate(bdayDateStr)})`;
+                }
+            } else {
+                lockedBox.classList.remove('hidden');
+                unlockedBox.classList.add('hidden');
+
+                const nextBday = getNextOccurrenceDate(bdayDateStr, now);
+                const diffMs = Math.max(0, nextBday.getTime() - now.getTime());
+                const totalSec = Math.floor(diffMs / 1000);
+                const days = Math.floor(totalSec / 86400);
+                const hours = Math.floor((totalSec % 86400) / 3600);
+                const mins = Math.floor((totalSec % 3600) / 60);
+                const secs = totalSec % 60;
+
+                const dEl = document.getElementById('cd-days');
+                const hEl = document.getElementById('cd-hours');
+                const mEl = document.getElementById('cd-mins');
+                const sEl = document.getElementById('cd-secs');
+                if (dEl) dEl.textContent = String(days).padStart(2, '0');
+                if (hEl) hEl.textContent = String(hours).padStart(2, '0');
+                if (mEl) mEl.textContent = String(mins).padStart(2, '0');
+                if (sEl) sEl.textContent = String(secs).padStart(2, '0');
+            }
+        }
+
+        function renderSurpriseSections() {
+            const anniv = window.surprises.anniversary;
+            const bday = window.surprises.birthday;
+            const bdayDateStr = bday.targetKey === 'bdayA' ? window.coupleDates.bdayA : window.coupleDates.bdayB;
+
+            const annivTitle = document.getElementById('anniv-surprise-title');
+            const annivMsg = document.getElementById('anniv-surprise-message');
+            const annivPhoto = document.getElementById('anniv-surprise-photo');
+            if (annivTitle) annivTitle.textContent = anniv.title || 'เซอร์ไพรส์วันครบรอบของเรา ❤️';
+            if (annivMsg) annivMsg.textContent = anniv.message || '';
+            if (annivPhoto && anniv.photo) annivPhoto.src = anniv.photo;
+
+            const bdayTitle = document.getElementById('bday-surprise-title');
+            const bdayMsg = document.getElementById('bday-surprise-message');
+            const bdayPhoto = document.getElementById('bday-surprise-photo');
+            const bdayTargetLabel = document.getElementById('bday-surprise-target-label');
+            if (bdayTitle) bdayTitle.textContent = bday.title || 'สุขสันต์วันเกิดนะคนเก่ง 🎂';
+            if (bdayMsg) bdayMsg.textContent = bday.message || '';
+            if (bdayPhoto && bday.photo) bdayPhoto.src = bday.photo;
+            if (bdayTargetLabel) {
+                bdayTargetLabel.textContent = `วันปลดล็อก: ${formatShortThaiDate(bdayDateStr)} (เปิดดูได้เฉพาะวันครบรอบก่อนจนกว่าจะถึงวันเกิด)`;
+            }
+
+            updateBirthdayCountdownDisplay();
+            if (!birthdayCountdownInterval) {
+                birthdayCountdownInterval = setInterval(updateBirthdayCountdownDisplay, 1000);
+            }
+        }
+
+        function toggleBirthdayPreview() {
+            birthdayPreviewMode = !birthdayPreviewMode;
+            updateBirthdayCountdownDisplay();
+        }
+
+        function openSurpriseModal(type) {
+            document.getElementById('surprise-type').value = type;
+            const targetGroup = document.getElementById('surprise-bday-target-group');
+            const modalTitle = document.getElementById('surprise-modal-title');
+            const data = window.surprises[type];
+
+            if (type === 'birthday') {
+                modalTitle.textContent = 'เตรียมเซอร์ไพรส์วันเกิด (ล็อกจนถึงวันเกิด)';
+                targetGroup.classList.remove('hidden');
+                document.getElementById('surprise-bday-target').value = data.targetKey || 'bdayB';
+            } else {
+                modalTitle.textContent = 'แก้ไขเซอร์ไพรส์วันครบรอบ (เปิดดูได้ทันที)';
+                targetGroup.classList.add('hidden');
+            }
+
+            document.getElementById('surprise-heading').value = data.title || '';
+            document.getElementById('surprise-text').value = data.message || '';
+            document.getElementById('surprise-photo-input').value = '';
+            document.getElementById('surprise-modal').classList.remove('hidden');
+        }
+
+        function closeSurpriseModal() {
+            document.getElementById('surprise-modal').classList.add('hidden');
+        }
+
+        function handleSaveSurprise(e) {
+            e.preventDefault();
+            const type = document.getElementById('surprise-type').value;
+            const heading = document.getElementById('surprise-heading').value.trim();
+            const text = document.getElementById('surprise-text').value.trim();
+            const file = document.getElementById('surprise-photo-input').files?.[0];
+
+            const applyUpdate = (photoDataUrl) => {
+                window.surprises[type] = {
+                    ...window.surprises[type],
+                    title: heading,
+                    message: text,
+                    photo: photoDataUrl || window.surprises[type].photo
+                };
+                if (type === 'birthday') {
+                    window.surprises.birthday.targetKey = document.getElementById('surprise-bday-target').value;
+                }
+                window.syncToCloud();
+                closeSurpriseModal();
+                renderSurpriseSections();
+                showToast('บันทึกข้อความเซอร์ไพรส์เรียบร้อยแล้ว ✨');
+            };
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (evt) => applyUpdate(evt.target.result);
+                reader.readAsDataURL(file);
+            } else {
+                applyUpdate(null);
+            }
+        }
+
         // --- 10. HELPERS ---
         function formatThaiDate(dateStr) {
             if (!dateStr) return '-';
@@ -2045,10 +2198,18 @@
             }, 3000);
         }
 
-        // Initialize Drop Zones, Account List & Icons on load
+        // Initialize on load
+        loadSavedState();
         setupKanbanDropZones();
         renderAccountList();
         lucide.createIcons();
+
+        try {
+            const lastUser = localStorage.getItem(SESSION_USER_KEY);
+            if (lastUser && window.users[lastUser]) {
+                loginAs(lastUser, true);
+            }
+        } catch (e) {}
     </script>
 </body>
 </html>
