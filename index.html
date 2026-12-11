@@ -95,6 +95,39 @@
             }
         }
     </style>
+    <script>
+        (function installPreviewErrorGuard() {
+            function reportRuntimeError(source, message, detail) {
+                try {
+                    const text = String(message || '').trim();
+                    if (!text || text === 'Script error.') return;
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(`แจ้งเตือนระบบ (${source}): ${text}`);
+                    }
+                    if (detail) {
+                        console.warn(`[CoupleSync ${source}]`, text, detail);
+                    }
+                } catch (e) {}
+            }
+
+            window.addEventListener('error', function(event) {
+                if (event && event.target && event.target !== window && event.target.tagName) {
+                    const tag = String(event.target.tagName).toUpperCase();
+                    if (tag === 'SCRIPT' || tag === 'LINK') {
+                        console.warn(`Asset load issue on <${tag}>:`, event.target.src || event.target.href || '');
+                    }
+                    return;
+                }
+                reportRuntimeError('Runtime', event && event.message, event && event.error);
+            }, true);
+
+            window.addEventListener('unhandledrejection', function(event) {
+                const reason = event && event.reason;
+                const msg = (reason && reason.message) ? reason.message : String(reason || '');
+                reportRuntimeError('Promise', msg, reason);
+            });
+        })();
+    </script>
 </head>
 <body class="text-slate-800 antialiased selection:bg-pink-200 selection:text-pink-900">
 
