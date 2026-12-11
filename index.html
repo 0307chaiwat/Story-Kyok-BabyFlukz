@@ -1267,7 +1267,7 @@
     <script>
         // --- 1. APPLICATION STATE & BACKEND CONFIGURATION ---
         // ตั้งค่าลิงก์ Google Apps Script Web App (/exec) และ Google OAuth Client ID ที่นี่
-        const BACKEND_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby6GF0qxDZSEjYWXaHz7rqCAuZolOQTALvcgaluuTx9Vwp4T_jTT7JL04qNOIEcRri1/exec";
+        const BACKEND_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyJJ0dk7K90AkecAQGCjIXQqg0AhpEo39fa_ZQ7MazPs8d7Xb-nMzzkiyejUMQzGGiL/exec";
         const BACKEND_GOOGLE_CLIENT_ID = "";
 
         // บัญชีผู้ใช้แบบ Dynamic ตาม Gmail
@@ -1344,7 +1344,7 @@
                 const u = window.users[k];
                 if (!u || typeof u !== 'object') return;
                 const cleanId = normalizeEmailKey(u.email || k);
-                if (!cleanId || seen.has(cleanId)) return;
+                if (!cleanId || cleanId.indexOf('@') === -1 || seen.has(cleanId)) return;
                 seen.add(cleanId);
                 keys.push(k);
             });
@@ -1374,11 +1374,12 @@
             Object.keys(window.users || {}).forEach(function(k) {
                 const item = window.users[k];
                 const itemEmail = normalizeEmailKey(item && item.email ? item.email : k);
-                if (k !== uid && itemEmail !== targetEmail) {
+                if (k !== uid && itemEmail !== targetEmail && itemEmail.indexOf('@') !== -1) {
                     nextUsers[k] = item;
                 }
             });
             window.users = nextUsers;
+            window._deletedAccountEmails = Array.from(new Set([...(window._deletedAccountEmails || []), targetEmail])).filter(Boolean);
 
             if (normalizeEmailKey(window.currentUser) === targetEmail || window.currentUser === uid) {
                 window.currentUser = null;
@@ -1386,6 +1387,9 @@
 
             if (typeof window.saveAllLocalPersistence === 'function') {
                 window.saveAllLocalPersistence();
+            }
+            if (typeof window.syncToCloud === 'function') {
+                window.syncToCloud();
             }
             renderAccountList();
             showToast(`ลบบัญชี "${displayName}" ออกจากรายการแล้ว`);
@@ -2226,12 +2230,22 @@
             let changed = false;
 
             if (res.users && typeof res.users === 'object') {
-                const nextUsers = { ...(window.users || {}) };
+                const nextUsers = {};
+                const deletedSet = new Set((window._deletedAccountEmails || []).map(normalizeEmailKey));
+
+                Object.keys(window.users || {}).forEach(function(existingKey) {
+                    const existingU = window.users[existingKey];
+                    const cleanExistingKey = normalizeEmailKey(existingU && existingU.email ? existingU.email : existingKey);
+                    if (cleanExistingKey && cleanExistingKey.indexOf('@') !== -1 && !deletedSet.has(cleanExistingKey)) {
+                        nextUsers[cleanExistingKey] = existingU;
+                    }
+                });
+
                 Object.keys(res.users).forEach(function(rawKey) {
                     const incomingU = res.users[rawKey];
                     if (!incomingU || typeof incomingU !== 'object') return;
                     const cleanKey = normalizeEmailKey(incomingU.email || rawKey);
-                    if (!cleanKey) return;
+                    if (!cleanKey || cleanKey.indexOf('@') === -1 || deletedSet.has(cleanKey)) return;
 
                     const localU = nextUsers[cleanKey] || {};
                     const localTs = Number(localU.profileUpdatedAt || 0);
@@ -2403,6 +2417,7 @@
 
             const payloadObj = {
                 users: buildCompactProfileForSync(),
+                deletedEmails: window._deletedAccountEmails || [],
                 tasks: compactTasks,
                 coupleDates: window.coupleDates,
                 sharedActivities: (window.sharedActivities || []).slice(-60),
