@@ -1337,15 +1337,47 @@
         }
 
         function getAllAccountKeys() {
-            return Object.keys(window.users || {}).filter(function(k) {
-                return window.users[k] && (window.users[k].email || k.indexOf('@') !== -1);
+            const rawKeys = Object.keys(window.users || {});
+            const seen = new Set();
+            const keys = [];
+            rawKeys.forEach(function(k) {
+                const u = window.users[k];
+                if (!u || typeof u !== 'object') return;
+                const cleanId = normalizeEmailKey(u.email || k);
+                if (!cleanId || seen.has(cleanId)) return;
+                seen.add(cleanId);
+                keys.push(k);
             });
+            return keys;
         }
 
-        function getPartnerId() {
-            const meKey = normalizeEmailKey(window.currentUser);
-            const keys = getAllAccountKeys();
-            return keys.find(function(k) { return normalizeEmailKey(k) !== meKey; }) || null;
+        function removeSavedAccount(uid, ev) {
+            if (ev && typeof ev.stopPropagation === 'function') {
+                ev.stopPropagation();
+            }
+            const targetObj = window.users && window.users[uid];
+            const targetEmail = normalizeEmailKey(targetObj && targetObj.email ? targetObj.email : uid);
+            const displayName = (targetObj && targetObj.name) ? targetObj.name : (targetEmail || uid);
+
+            const nextUsers = {};
+            Object.keys(window.users || {}).forEach(function(k) {
+                const item = window.users[k];
+                const itemEmail = normalizeEmailKey(item && item.email ? item.email : k);
+                if (k !== uid && itemEmail !== targetEmail) {
+                    nextUsers[k] = item;
+                }
+            });
+            window.users = nextUsers;
+
+            if (normalizeEmailKey(window.currentUser) === targetEmail || window.currentUser === uid) {
+                window.currentUser = null;
+            }
+
+            if (typeof window.saveAllLocalPersistence === 'function') {
+                window.saveAllLocalPersistence();
+            }
+            renderAccountList();
+            showToast(`ลบบัญชี "${displayName}" ออกจากรายการแล้ว`);
         }
 
         function compressImageToDataUrl(source, maxSize = 160, quality = 0.72) {
@@ -1638,18 +1670,32 @@
             keys.forEach(function(uid) {
                 const u = window.users[uid];
                 const isPink = u.color === 'pink';
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.onclick = function() { loginAs(uid); };
-                btn.className = `p-2 rounded-xl border ${isPink ? 'border-pink-100 hover:border-pink-400 bg-pink-50/40' : 'border-blue-100 hover:border-blue-400 bg-blue-50/40'} transition-all flex items-center gap-2 text-left min-w-0`;
-                btn.innerHTML = `
+                const row = document.createElement('div');
+                row.className = `p-2 rounded-xl border ${isPink ? 'border-pink-100 hover:border-pink-400 bg-pink-50/40' : 'border-blue-100 hover:border-blue-400 bg-blue-50/40'} transition-all flex items-center justify-between gap-2 min-w-0`;
+
+                const loginBtn = document.createElement('button');
+                loginBtn.type = 'button';
+                loginBtn.onclick = function() { loginAs(uid); };
+                loginBtn.className = 'flex-1 min-w-0 flex items-center gap-2 text-left';
+                loginBtn.innerHTML = `
                     ${renderAvatarHtml(u, 'w-7 h-7 text-xs')}
                     <div class="min-w-0 flex-1">
                         <div class="text-xs font-semibold text-slate-800 truncate">${u.name}</div>
                         <div class="text-[10px] text-slate-400 truncate">${u.email || uid}</div>
                     </div>
                 `;
-                container.appendChild(btn);
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.title = `ลบบัญชี ${u.name}`;
+                delBtn.setAttribute('aria-label', `ลบบัญชี ${u.name}`);
+                delBtn.onclick = function(ev) { removeSavedAccount(uid, ev); };
+                delBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0';
+                delBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>`;
+
+                row.appendChild(loginBtn);
+                row.appendChild(delBtn);
+                container.appendChild(row);
             });
             if (window.lucide) lucide.createIcons();
         }
