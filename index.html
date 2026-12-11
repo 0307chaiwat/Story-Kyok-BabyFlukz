@@ -135,7 +135,7 @@
                         <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 pointer-events-none">
                             <i data-lucide="lock" class="w-4 h-4"></i>
                         </span>
-                        <input type="password" id="login-password-input" placeholder="Password (ถ้าตั้งรหัสผ่านไว้)" class="w-full bg-[#f1f3f5] hover:bg-[#ebedef] focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-10 py-3 border border-transparent focus:border-slate-300 focus:outline-none transition-all">
+                        <input type="password" id="login-password-input" required placeholder="Password (รหัสผ่านที่สมัครไว้)" class="w-full bg-[#f1f3f5] hover:bg-[#ebedef] focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-10 py-3 border border-transparent focus:border-slate-300 focus:outline-none transition-all">
                         <button type="button" onclick="togglePasswordVisibility('login-password-input', this)" class="absolute inset-y-0 right-3.5 flex items-center text-slate-400 hover:text-slate-600">
                             <i data-lucide="eye" class="w-4 h-4"></i>
                         </button>
@@ -201,7 +201,7 @@
                         <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 pointer-events-none">
                             <i data-lucide="lock" class="w-4 h-4"></i>
                         </span>
-                        <input type="password" id="reg-password" placeholder="ตั้งรหัสผ่าน (ไม่บังคับ)" class="w-full bg-[#f1f3f5] focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-10 py-2.5 border border-transparent focus:border-slate-300 focus:outline-none">
+                        <input type="password" id="reg-password" required minlength="4" placeholder="ตั้งรหัสผ่าน (อย่างน้อย 4 ตัวอักษร) *" class="w-full bg-[#f1f3f5] focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-10 py-2.5 border border-transparent focus:border-slate-300 focus:outline-none">
                         <button type="button" onclick="togglePasswordVisibility('reg-password', this)" class="absolute inset-y-0 right-3.5 flex items-center text-slate-400 hover:text-slate-600">
                             <i data-lucide="eye" class="w-4 h-4"></i>
                         </button>
@@ -1234,7 +1234,7 @@
     <script>
         // --- 1. APPLICATION STATE & BACKEND CONFIGURATION ---
         // ตั้งค่าลิงก์ Google Apps Script Web App (/exec) และ Google OAuth Client ID ที่นี่
-        const BACKEND_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby6GF0qxDZSEjYWXaHz7rqCAuZolOQTALvcgaluuTx9Vwp4T_jTT7JL04qNOIEcRri1/exec";
+        const BACKEND_APPS_SCRIPT_URL = "";
         const BACKEND_GOOGLE_CLIENT_ID = "";
 
         // บัญชีผู้ใช้แบบ Dynamic ตาม Gmail
@@ -1470,8 +1470,22 @@
                                     headers: { Authorization: `Bearer ${tokenResp.access_token}` }
                                 });
                                 const profile = await res.json();
+                                const gEmail = normalizeEmailKey(profile.email || '');
+                                if (!gEmail.endsWith('@gmail.com')) {
+                                    showToast('กรุณาเลือกบัญชี @gmail.com เท่านั้น');
+                                    return;
+                                }
+                                if (!window.users[gEmail]) {
+                                    switchAuthTab('register');
+                                    const regName = document.getElementById('reg-name');
+                                    const regEmail = document.getElementById('reg-username');
+                                    if (regName) regName.value = profile.name || profile.given_name || '';
+                                    if (regEmail) regEmail.value = gEmail;
+                                    showToast('กรุณากรอกข้อมูลและตั้งรหัสผ่านเพื่อสมัครสมาชิกก่อนเข้าสู่ระบบ');
+                                    return;
+                                }
                                 await completeGmailProfileLogin(
-                                    profile.email || '',
+                                    gEmail,
                                     profile.name || profile.given_name || '',
                                     profile.picture || ''
                                 );
@@ -1489,17 +1503,16 @@
 
             const emailInp = document.getElementById('login-email-input');
             const typedEmail = normalizeEmailKey(emailInp ? emailInp.value : '');
-            if (typedEmail && typedEmail.indexOf('@') !== -1) {
-                completeGmailProfileLogin(typedEmail, '', '');
-                return;
-            }
-            const savedKeys = getAllAccountKeys();
-            if (savedKeys.length > 0) {
-                loginAs(savedKeys[0]);
+            if (typedEmail && window.users[typedEmail]) {
+                showToast('กรุณากรอกรหัสผ่านแล้วกด Sign In with Gmail');
                 return;
             }
             switchAuthTab('register');
-            showToast('กรุณากรอก Gmail ของคุณเพื่อสร้างบัญชีหรือเข้าสู่ระบบ');
+            if (typedEmail && typedEmail.endsWith('@gmail.com')) {
+                const regEmail = document.getElementById('reg-username');
+                if (regEmail) regEmail.value = typedEmail;
+            }
+            showToast('ยังไม่มีบัญชีนี้ในระบบ กรุณาสมัครสมาชิก (Sign Up) ก่อนเข้าสู่ระบบ');
         }
 
         function handleEmailPasswordSignIn(e) {
@@ -1507,22 +1520,26 @@
             const rawEmail = normalizeEmailKey(document.getElementById('login-email-input')?.value || '');
             const rawPassword = (document.getElementById('login-password-input')?.value || '').trim();
 
-            if (!rawEmail || rawEmail.indexOf('@') === -1) {
-                showToast('กรุณากรอกอีเมล Gmail ให้ถูกต้อง');
+            if (!rawEmail || !rawEmail.endsWith('@gmail.com')) {
+                showToast('กรุณากรอกอีเมล @gmail.com ให้ถูกต้อง');
                 return;
             }
 
             const existing = window.users[rawEmail];
-            if (existing) {
-                if (existing.password && rawPassword !== String(existing.password)) {
-                    showToast('รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
-                    return;
-                }
-                loginAs(rawEmail);
+            if (!existing) {
+                switchAuthTab('register');
+                const regEmail = document.getElementById('reg-username');
+                if (regEmail) regEmail.value = rawEmail;
+                showToast('ไม่พบบัญชีนี้ กรุณาสมัครสมาชิก (Sign Up) ก่อนเข้าสู่ระบบ');
                 return;
             }
 
-            completeGmailProfileLogin(rawEmail, '', '', rawPassword);
+            if (!rawPassword || String(existing.password || '') !== rawPassword) {
+                showToast('รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+                return;
+            }
+
+            loginAs(rawEmail);
         }
 
         function handleCreateAccount(e) {
@@ -1531,8 +1548,21 @@
             const email = normalizeEmailKey(document.getElementById('reg-username')?.value || '');
             const password = (document.getElementById('reg-password')?.value || '').trim();
 
-            if (!name || !email || email.indexOf('@') === -1) {
-                showToast('กรุณากรอกชื่อและอีเมล Gmail ให้ครบถ้วน');
+            if (!name || !email || !email.endsWith('@gmail.com')) {
+                showToast('กรุณากรอกชื่อและอีเมล @gmail.com ให้ถูกต้อง');
+                return;
+            }
+
+            if (!password || password.length < 4) {
+                showToast('กรุณาตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร');
+                return;
+            }
+
+            if (window.users[email]) {
+                switchAuthTab('login');
+                const loginEmail = document.getElementById('login-email-input');
+                if (loginEmail) loginEmail.value = email;
+                showToast('บัญชี Gmail นี้สมัครสมาชิกแล้ว กรุณากรอกรหัสผ่านเพื่อเข้าสู่ระบบ');
                 return;
             }
 
@@ -1545,6 +1575,7 @@
             document.getElementById('reg-avatar-preview').classList.add('border-dashed');
 
             completeGmailProfileLogin(email, name, '', password, avatarToSave);
+            showToast('สมัครสมาชิกเรียบร้อยแล้ว!');
         }
 
         function renderAvatarHtml(user, sizeClasses = 'w-12 h-12 text-lg') {
