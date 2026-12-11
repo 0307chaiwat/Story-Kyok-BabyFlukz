@@ -19,6 +19,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Identity Services (Gmail Sign-In) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
         body {
             font-family: 'Prompt', 'Inter', sans-serif;
@@ -73,7 +75,6 @@
             transform: rotate(2deg) scale(1.03);
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
         }
-        /* Keep Task List titles on a single horizontal row on mobile & portrait tablets without altering desktop */
         @media (max-width: 1023.98px) {
             #task-list-table {
                 table-layout: auto !important;
@@ -100,86 +101,130 @@
     <!-- TOAST NOTIFICATION -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- LOGIN & CREATE ACCOUNT SCREEN -->
-    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
-        <div class="bg-white/95 backdrop-blur-md p-6 sm:p-8 rounded-3xl shadow-xl border border-white max-w-lg w-full">
-            <div class="text-center mb-6">
-                <div class="w-16 h-16 bg-gradient-to-tr from-blue-500 to-pink-500 rounded-2xl mx-auto flex items-center justify-center text-white shadow-lg mb-3">
-                    <i data-lucide="heart-handshake" class="w-8 h-8"></i>
-                </div>
-                <h1 class="text-2xl font-bold text-slate-800">CoupleSync</h1>
-                <p class="text-xs sm:text-sm text-slate-500">สร้างบัญชีโปรไฟล์ของคุณ & เชื่อมต่อพื้นที่กับแฟน</p>
-            </div>
-
-            <!-- Tabs: เข้าสู่ระบบ / สร้างบัญชีใหม่ -->
-            <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-2xl mb-5">
-                <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-800 shadow-sm transition-all">
-                    เข้าสู่ระบบ
-                </button>
-                <button type="button" id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-800 transition-all">
-                    สร้างบัญชีใหม่
-                </button>
-            </div>
-
-            <!-- TAB 1: EXISTING ACCOUNTS LIST -->
-            <div id="auth-panel-login" class="space-y-3 mb-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 text-center">เลือกบัญชีเพื่อเข้าใช้งาน</p>
-                <div id="account-list-container" class="space-y-2.5">
-                    <!-- Populated dynamically by JS -->
-                </div>
-            </div>
-
-            <!-- TAB 2: CREATE NEW ACCOUNT WITH PROFILE PICTURE -->
-            <form id="auth-panel-register" onsubmit="handleCreateAccount(event)" class="hidden space-y-4 mb-5">
-                <!-- Profile Picture Upload -->
-                <div class="flex flex-col items-center">
-                    <label for="reg-avatar-input" class="relative group cursor-pointer">
-                        <div id="reg-avatar-preview" class="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-100 to-pink-100 border-2 border-dashed border-purple-300 flex flex-col items-center justify-center text-purple-500 overflow-hidden shadow-inner group-hover:border-purple-500 transition-all">
-                            <i data-lucide="camera" class="w-6 h-6 mb-0.5"></i>
-                            <span class="text-[10px] font-medium">ใส่รูปโปรไฟล์</span>
+    <!-- LOGIN & SIGN UP SCREEN (GMAIL DYNAMIC) -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-[#f3f4f6]">
+        <div class="w-full max-w-[400px] bg-[#f8f9fa] rounded-[34px] shadow-[0_20px_50px_rgba(15,23,42,0.08)] border border-white/90 overflow-hidden">
+            <div class="bg-white rounded-[30px] p-6 sm:p-8 shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
+                <!-- Logo Badge -->
+                <div class="flex flex-col items-center text-center mb-6">
+                    <div class="relative w-20 h-20 flex items-center justify-center mb-3">
+                        <div class="absolute inset-0 rounded-3xl border border-dashed border-pink-200/90 scale-105"></div>
+                        <div class="absolute inset-2 rounded-2xl border border-dashed border-blue-200/80"></div>
+                        <div class="w-[52px] h-[52px] rounded-2xl bg-gradient-to-tr from-blue-600 via-purple-600 to-pink-500 shadow-lg shadow-pink-500/20 flex items-center justify-center text-white relative">
+                            <i data-lucide="heart-handshake" class="w-7 h-7"></i>
+                            <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-white flex items-center justify-center shadow-sm">
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                            </span>
                         </div>
-                        <div class="absolute bottom-0 right-0 w-7 h-7 bg-purple-600 text-white rounded-full flex items-center justify-center shadow-md border-2 border-white">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                        </div>
-                    </label>
-                    <input type="file" id="reg-avatar-input" accept="image/*" onchange="previewRegisterAvatar(event)" class="hidden">
-                    <span class="text-[11px] text-slate-400 mt-1.5">แตะที่วงกลมเพื่อเลือกรูปภาพของคุณ</span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเล่น / ชื่อแสดงผล *</label>
-                        <input type="text" id="reg-name" required placeholder="เช่น นนท์, มายด์" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อผู้ใช้ (Username) *</label>
-                        <input type="text" id="reg-username" required placeholder="เช่น @non_dev" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+
+                    <h1 id="auth-heading-title" class="text-[22px] font-bold text-slate-900 tracking-tight">Sign in to continue</h1>
+                    <p id="auth-heading-subtitle" class="text-xs text-slate-400 mt-1">เข้าสู่ระบบ CoupleSync ด้วยบัญชี Gmail ของคุณ</p>
+                </div>
+
+                <!-- SIGN IN FORM -->
+                <form id="auth-panel-login" onsubmit="handleEmailPasswordSignIn(event)" class="space-y-3">
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 pointer-events-none">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </span>
+                        <input type="email" id="login-email-input" required placeholder="yourname@gmail.com" class="w-full bg-[#f1f3f5] hover:bg-[#ebedef] focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-3.5 py-3 border border-transparent focus:border-slate-300 focus:outline-none transition-all">
                     </div>
-                </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">บทบาท / ช่องบัญชี</label>
-                    <select id="reg-role" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
-                        <option value="userA">บัญชีฝั่งที่ 1 (ธีมสีฟ้า)</option>
-                        <option value="userB">บัญชีฝั่งที่ 2 (ธีมสีชมพู)</option>
-                    </select>
-                </div>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 pointer-events-none">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </span>
+                        <input type="password" id="login-password-input" placeholder="Password (ถ้าตั้งรหัสผ่านไว้)" class="w-full bg-[#f1f3f5] hover:bg-[#ebedef] focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-10 py-3 border border-transparent focus:border-slate-300 focus:outline-none transition-all">
+                        <button type="button" onclick="togglePasswordVisibility('login-password-input', this)" class="absolute inset-y-0 right-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
 
-                <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-blue-600 to-pink-500 hover:opacity-95 text-white rounded-xl text-sm font-semibold shadow-md transition-all flex items-center justify-center gap-2">
-                    <i data-lucide="user-plus" class="w-4 h-4"></i>
-                    <span>สร้างบัญชีและเข้าสู่ระบบ</span>
+                    <button type="submit" class="w-full py-3 bg-[#111111] hover:bg-black active:scale-[0.99] text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                        Sign In with Gmail
+                    </button>
+
+                    <div class="relative flex items-center py-2">
+                        <div class="flex-grow border-t border-dashed border-slate-200"></div>
+                        <span class="shrink mx-3 text-[11px] text-slate-400">Or continue with</span>
+                        <div class="flex-grow border-t border-dashed border-slate-200"></div>
+                    </div>
+
+                    <button type="button" onclick="triggerGmailLogin()" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-200/90 flex items-center justify-center gap-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all text-xs sm:text-sm font-semibold text-slate-700">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.54-1.14 2.85-2.4 3.72v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.72z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                        </svg>
+                        <span>Continue with Gmail</span>
+                    </button>
+
+                    <!-- Saved Gmail Accounts on this device -->
+                    <div id="saved-gmail-wrapper" class="hidden pt-2">
+                        <p class="text-[11px] text-slate-400 mb-1.5 px-0.5">บัญชี Gmail ที่เคยเข้าสู่ระบบ:</p>
+                        <div id="account-list-container" class="grid grid-cols-1 gap-1.5"></div>
+                    </div>
+                </form>
+
+                <!-- SIGN UP FORM (GMAIL ONLY) -->
+                <form id="auth-panel-register" onsubmit="handleCreateAccount(event)" class="hidden space-y-3">
+                    <div class="flex flex-col items-center pb-1">
+                        <label for="reg-avatar-input" class="relative group cursor-pointer">
+                            <div id="reg-avatar-preview" class="w-16 h-16 rounded-full bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-500 overflow-hidden group-hover:border-slate-800 transition-all">
+                                <i data-lucide="camera" class="w-5 h-5"></i>
+                                <span class="text-[9px] font-medium mt-0.5">รูปโปรไฟล์</span>
+                            </div>
+                            <div class="absolute bottom-0 right-0 w-5 h-5 bg-slate-900 text-white rounded-full flex items-center justify-center shadow border border-white">
+                                <i data-lucide="plus" class="w-3 h-3"></i>
+                            </div>
+                        </label>
+                        <input type="file" id="reg-avatar-input" accept="image/*" onchange="previewRegisterAvatar(event)" class="hidden">
+                    </div>
+
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 pointer-events-none">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </span>
+                        <input type="text" id="reg-name" required placeholder="ชื่อแสดงผล (Display Name)" class="w-full bg-[#f1f3f5] focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-3.5 py-2.5 border border-transparent focus:border-slate-300 focus:outline-none">
+                    </div>
+
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 pointer-events-none">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                        </span>
+                        <input type="email" id="reg-username" required placeholder="yourname@gmail.com" class="w-full bg-[#f1f3f5] focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-3.5 py-2.5 border border-transparent focus:border-slate-300 focus:outline-none">
+                    </div>
+
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 pointer-events-none">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </span>
+                        <input type="password" id="reg-password" placeholder="ตั้งรหัสผ่าน (ไม่บังคับ)" class="w-full bg-[#f1f3f5] focus:bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-xl pl-10 pr-10 py-2.5 border border-transparent focus:border-slate-300 focus:outline-none">
+                        <button type="button" onclick="togglePasswordVisibility('reg-password', this)" class="absolute inset-y-0 right-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-[#111111] hover:bg-black text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                        Create Account with Gmail
+                    </button>
+                </form>
+            </div>
+
+            <!-- Footer Toggle Link -->
+            <div class="py-4 px-6 text-center text-xs text-slate-400">
+                <span id="auth-footer-prompt">Don't have an account?</span>
+                <button type="button" id="auth-footer-toggle-btn" onclick="toggleAuthModeFromFooter()" class="font-semibold text-slate-800 underline underline-offset-2 ml-1 hover:text-black">
+                    Sign Up
                 </button>
-            </form>
-
-            <div class="text-xs text-slate-400 bg-slate-100/80 p-3 rounded-xl text-center">
-                💡 <b>ระบบสิทธิ์:</b> เมื่อปิดแท็บแล้วเปิดเข้ามาใหม่ ระบบจะจำบัญชีและข้อมูลล่าสุดให้อัตโนมัติ และสลับดู Dashboard ของแฟนในโหมด <b>"ดูอย่างเดียว (Read-Only)"</b> ได้ตลอดเวลา
             </div>
         </div>
     </div>
 
     <!-- MAIN APPLICATION SHELL -->
     <div id="main-app" class="hidden min-h-screen flex flex-col">
-        
         <!-- TOP NAVBAR -->
         <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
             <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
@@ -191,8 +236,8 @@
                     <span class="font-bold text-lg tracking-tight hidden lg:inline bg-gradient-to-r from-blue-600 to-pink-600 bg-clip-text text-transparent">CoupleSync</span>
                 </div>
 
-                <!-- Mobile & Tablet Portrait Dropdown Workspace Switcher (Shown below lg:1024px) -->
-                <div id="mobile-workspace-wrapper" class="relative lg:hidden flex-1 max-w-[175px] sm:max-w-[225px]">
+                <!-- Mobile & Tablet Portrait Dropdown Workspace Switcher -->
+                <div id="mobile-workspace-wrapper" class="relative lg:hidden flex-1 max-w-[165px] sm:max-w-[220px]">
                     <button type="button" id="mobile-workspace-trigger" onclick="toggleMobileWorkspaceMenu(event)" class="w-full px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/70 border border-slate-200/80 text-xs sm:text-sm font-semibold text-slate-800 flex items-center justify-between gap-1.5 transition-all">
                         <span class="flex items-center gap-1.5 min-w-0 pointer-events-none">
                             <span id="mobile-ws-icon" class="text-blue-500 shrink-0"><i data-lucide="layout-dashboard" class="w-4 h-4"></i></span>
@@ -214,10 +259,14 @@
                             <i data-lucide="heart" class="w-4 h-4 text-rose-500 fill-rose-500 shrink-0 pointer-events-none"></i>
                             <span class="pointer-events-none whitespace-nowrap">โหมดคู่กัน</span>
                         </button>
+                        <button type="button" id="m-nav-settings" onclick="selectMobileWorkspace('settings', event)" class="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 text-left whitespace-nowrap">
+                            <i data-lucide="settings" class="w-4 h-4 text-slate-600 shrink-0 pointer-events-none"></i>
+                            <span class="pointer-events-none whitespace-nowrap">ตั้งค่า (Settings)</span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Desktop Workspace Switcher (lg and up) -->
+                <!-- Desktop Workspace Switcher -->
                 <nav class="hidden lg:flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/60">
                     <button id="nav-my-board" onclick="switchWorkspace('me')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap bg-white text-slate-800 shadow-sm">
                         <i data-lucide="layout-dashboard" class="w-4 h-4 text-blue-500"></i>
@@ -231,9 +280,13 @@
                         <i data-lucide="heart" class="w-4 h-4 text-rose-500 fill-rose-500"></i>
                         <span>โหมดคู่กัน</span>
                     </button>
+                    <button id="nav-settings" onclick="switchWorkspace('settings')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
+                        <i data-lucide="settings" class="w-4 h-4 text-slate-600"></i>
+                        <span>Settings</span>
+                    </button>
                 </nav>
 
-                <!-- User Profile, Compact LINE Push & Logout -->
+                <!-- User Profile, LINE Buttons, Settings & Logout -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button type="button" onclick="sendTaskSummaryToLine()" title="ส่งสรุปงานเข้า LINE ทันที" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold shadow-sm transition-colors flex items-center gap-1 whitespace-nowrap">
                         <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
@@ -243,11 +296,14 @@
                         <i data-lucide="send" class="w-3.5 h-3.5"></i>
                         <span>LINE</span>
                     </button>
-                    <div id="header-user-avatar" class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-xs overflow-hidden border border-slate-200 shrink-0">
-                        น
+                    <button type="button" onclick="switchWorkspace('settings')" title="ตั้งค่าข้อมูลทั้งหมด" class="p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors">
+                        <i data-lucide="settings" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </button>
+                    <div id="header-user-avatar" onclick="switchWorkspace('settings')" title="แก้ไขโปรไฟล์ใน Settings" class="cursor-pointer w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-xs overflow-hidden border border-slate-200 shrink-0">
+                        G
                     </div>
                     <div class="hidden xl:flex flex-col text-right">
-                        <span id="current-user-name" class="text-xs font-semibold text-slate-800">นนท์</span>
+                        <span id="current-user-name" class="text-xs font-semibold text-slate-800">Gmail User</span>
                         <span class="text-[10px] text-emerald-600 font-medium flex items-center justify-end gap-1">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> ออนไลน์
                         </span>
@@ -259,21 +315,17 @@
             </div>
         </header>
 
-        <!-- READ-ONLY BANNER (Shown when viewing Partner's Dashboard) -->
+        <!-- READ-ONLY BANNER -->
         <div id="readonly-banner" class="hidden bg-gradient-to-r from-pink-500 to-rose-500 text-white px-4 py-2 text-xs sm:text-sm text-center font-medium shadow-sm flex items-center justify-center gap-2">
             <i data-lucide="lock" class="w-4 h-4"></i>
-            <span>คุณกำลังดู Dashboard ของ <b id="banner-partner-name">มายด์</b> ในโหมดดูอย่างเดียว (ไม่สามารถแก้ไข เพิ่ม หรือลากย้ายงานได้)</span>
+            <span>คุณกำลังดู Dashboard ของ <b id="banner-partner-name">แฟน</b> ในโหมดดูอย่างเดียว (ไม่สามารถแก้ไข เพิ่ม หรือลากย้ายงานได้)</span>
         </div>
 
         <!-- MAIN CONTENT CONTAINER -->
         <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
 
-            <!-- ========================================== -->
-            <!-- SECTION 1: TASK DASHBOARD (ME & PARTNER)   -->
-            <!-- ========================================== -->
+            <!-- SECTION 1: TASK DASHBOARD -->
             <div id="section-tasks" class="space-y-5 sm:space-y-6">
-                
-                <!-- Header & Add Task Action -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                     <div class="min-w-0">
                         <h2 id="workspace-title" class="text-lg sm:text-2xl font-bold text-slate-800 flex flex-wrap items-center gap-2">
@@ -291,7 +343,6 @@
 
                 <!-- KPI Stat Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                    <!-- Total Tasks -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">จำนวนงานทั้งหมด</p>
@@ -303,7 +354,6 @@
                         </div>
                     </div>
 
-                    <!-- Pending / In-Progress Tasks -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-amber-500 uppercase tracking-wider">งานที่ค้าง/กำลังทำ</p>
@@ -315,7 +365,6 @@
                         </div>
                     </div>
 
-                    <!-- Completed Tasks -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
                         <div>
                             <p class="text-xs font-medium text-emerald-500 uppercase tracking-wider">จำนวนงานที่เสร็จแล้ว</p>
@@ -328,49 +377,58 @@
                     </div>
                 </div>
 
-                <!-- TOP ROW ABOVE TASK LIST: COUPLE CHAT NOTE (LEFT) + TASK CALENDAR (RIGHT) -->
+                <!-- TOP ROW: INSTAGRAM DM STYLE CHAT (LEFT) + TASK CALENDAR (RIGHT) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                    
-                    <!-- LEFT (5 Cols): COMPACT COUPLE CHAT NOTE BOX -->
-                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
-                        <div class="px-4 py-2.5 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 border-b border-slate-200/70 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <i data-lucide="message-circle-heart" class="w-4 h-4 text-pink-500 shrink-0"></i>
-                                <h3 class="font-bold text-xs sm:text-sm text-slate-800 whitespace-nowrap">กล่องโน้ต & แชทคู่รัก</h3>
+                    <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
+                        <div class="px-4 py-3 bg-white border-b border-slate-100 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="relative shrink-0">
+                                    <div class="p-[2px] rounded-full bg-gradient-to-tr from-amber-400 via-rose-500 to-purple-600">
+                                        <div id="ig-chat-partner-avatar" class="w-8 h-8 rounded-full bg-pink-500 text-white text-xs font-bold flex items-center justify-center overflow-hidden border-2 border-white">
+                                            ♥
+                                        </div>
+                                    </div>
+                                    <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+                                </div>
+                                <div class="min-w-0">
+                                    <h3 id="ig-chat-partner-name" class="font-bold text-xs sm:text-sm text-slate-900 truncate leading-tight">Direct Message</h3>
+                                    <p id="ig-chat-partner-status" class="text-[10px] text-slate-400 truncate">Active now • CoupleSync DM</p>
+                                </div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="syncSharedStateFromBackend(true)" title="อัปเดตข้อความแชทล่าสุด" class="text-[10px] bg-white hover:bg-pink-50 text-pink-600 border border-pink-200 px-2 py-0.5 rounded-full font-semibold transition-colors whitespace-nowrap">
-                                    ↻ ซิงค์แชท
+                                <button type="button" onclick="syncSharedStateFromBackend(true)" title="รีเฟรชแชทล่าสุด" class="p-1.5 rounded-full hover:bg-slate-100 text-slate-600 transition-colors">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                                 </button>
-                                <span id="cloud-sync-badge" class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-medium flex items-center gap-1 whitespace-nowrap">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Sync
+                                <span id="cloud-sync-badge" class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium flex items-center gap-1 whitespace-nowrap">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live
                                 </span>
                             </div>
                         </div>
 
-                        <!-- Chat Messages Area -->
-                        <div id="chat-messages" class="p-3 h-52 lg:flex-1 lg:min-h-[210px] lg:max-h-[250px] overflow-y-auto space-y-2 bg-slate-50/40">
-                            <!-- Messages populated by JS -->
-                        </div>
+                        <div id="chat-messages" class="px-3.5 py-3 h-56 lg:flex-1 lg:min-h-[220px] lg:max-h-[260px] overflow-y-auto space-y-1.5 bg-white"></div>
 
-                        <!-- Quick Stickers & Input -->
                         <div class="p-2.5 bg-white border-t border-slate-100">
-                            <div class="flex items-center gap-1 mb-2 overflow-x-auto pb-0.5">
-                                <button type="button" onclick="sendQuickNote('สู้ๆ นะคนเก่ง ❤️')" class="text-[11px] bg-pink-50 hover:bg-pink-100 text-pink-600 px-2 py-0.5 rounded-full transition-colors whitespace-nowrap">สู้ๆ นะ ❤️ </button>
-                                <button type="button" onclick="sendQuickNote('อย่าลืมทานข้าวนะ 🍚')" class="text-[11px] bg-amber-50 hover:bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full transition-colors whitespace-nowrap">ทานข้าวด้วยนะ 🍚</button>
-                                <button type="button" onclick="sendQuickNote('คิดถึงที่สุดเลย 🥰')" class="text-[11px] bg-purple-50 hover:bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full transition-colors whitespace-nowrap">คิดถึงจัง 🥰 </button>
+                            <div class="flex items-center gap-1.5 mb-2 overflow-x-auto pb-0.5 no-scrollbar">
+                                <button type="button" onclick="sendQuickNote('❤️')" class="text-xs bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1 rounded-full transition-colors shrink-0">❤️</button>
+                                <button type="button" onclick="sendQuickNote('สู้ๆ นะคนเก่ง ❤️')" class="text-[11px] bg-slate-100 hover:bg-slate-200/80 text-slate-700 px-2.5 py-1 rounded-full transition-colors whitespace-nowrap shrink-0">สู้ๆ นะ ❤️</button>
+                                <button type="button" onclick="sendQuickNote('ทานข้าวหรือยัง 🍚')" class="text-[11px] bg-slate-100 hover:bg-slate-200/80 text-slate-700 px-2.5 py-1 rounded-full transition-colors whitespace-nowrap shrink-0">ทานข้าวหรือยัง 🍚</button>
+                                <button type="button" onclick="sendQuickNote('คิดถึงจัง 🥰')" class="text-[11px] bg-slate-100 hover:bg-slate-200/80 text-slate-700 px-2.5 py-1 rounded-full transition-colors whitespace-nowrap shrink-0">คิดถึงจัง 🥰</button>
                             </div>
-                            <form onsubmit="handleSendNote(event)" class="flex items-center gap-2">
-                                <input type="text" id="note-input" placeholder="พิมพ์โน้ตถึงแฟน..." class="flex-1 bg-slate-100 border-0 rounded-xl px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
-                                <button type="submit" class="px-3.5 py-1.5 bg-gradient-to-r from-blue-500 to-pink-500 hover:opacity-90 text-white rounded-xl text-xs font-medium flex items-center gap-1 shadow-sm transition-all">
-                                    <span>ส่ง</span>
-                                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                            <form onsubmit="handleSendNote(event)" class="flex items-center gap-2 bg-slate-100 border border-slate-200/80 rounded-full px-3 py-1.5 focus-within:bg-white focus-within:border-slate-300 transition-all">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-blue-500 to-purple-600 text-white flex items-center justify-center shrink-0">
+                                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <input type="text" id="note-input" placeholder="Message..." class="flex-1 bg-transparent border-0 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none">
+                                <button type="button" onclick="sendQuickNote('❤️')" title="ส่งหัวใจ" class="text-rose-500 hover:scale-110 transition-transform p-1 shrink-0">
+                                    <i data-lucide="heart" class="w-4 h-4 fill-rose-500"></i>
+                                </button>
+                                <button type="submit" class="text-xs font-bold text-[#3797f0] hover:text-blue-700 px-1.5 py-0.5 transition-colors shrink-0">
+                                    Send
                                 </button>
                             </form>
                         </div>
                     </div>
 
-                    <!-- RIGHT (7 Cols): COMPACT TASK CALENDAR -->
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between mb-3">
@@ -392,7 +450,6 @@
                                 </div>
                             </div>
 
-                            <!-- Calendar Grid Header -->
                             <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-1.5">
                                 <div class="text-rose-400">อา.</div>
                                 <div>จ.</div>
@@ -402,16 +459,12 @@
                                 <div>ศ.</div>
                                 <div class="text-blue-400">ส.</div>
                             </div>
-                            <!-- Calendar Days -->
-                            <div id="calendar-grid" class="grid grid-cols-7 gap-1">
-                                <!-- Populated by JS -->
-                            </div>
+                            <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
                         </div>
                     </div>
-
                 </div>
 
-                <!-- TASK LIST (TOP) & ALL TASK KANBAN BOARD (BOTTOM) -->
+                <!-- TASK LIST & KANBAN -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                     <div class="border-b border-slate-200 px-3 sm:px-4 py-3 flex items-center justify-between gap-2 bg-slate-50/50">
                         <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 overflow-x-auto no-scrollbar">
@@ -419,13 +472,8 @@
                                 <i data-lucide="layout-list" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0"></i>
                                 <span>Task List & All Task</span>
                             </span>
-                            <button type="button" onclick="openNotifyModal()" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50/80 hover:bg-emerald-100 flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0">
-                                <i data-lucide="link" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-                                <span>ลิงก์หลังบ้าน & สำรองข้อมูล</span>
-                            </button>
                         </div>
 
-                        <!-- Filter by Category (Aligned Right) -->
                         <div class="flex items-center justify-end gap-1.5 shrink-0">
                             <span class="text-[11px] sm:text-xs text-slate-500 whitespace-nowrap">ประเภท:</span>
                             <select id="filter-category" onchange="renderTasks()" class="text-[11px] sm:text-sm bg-white border border-slate-200 rounded-xl px-2.5 sm:px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[115px] sm:max-w-none">
@@ -439,10 +487,7 @@
                         </div>
                     </div>
 
-                    <!-- COMBINED VIEW: TASK LIST (TOP) + ALL TASK KANBAN (BOTTOM) -->
                     <div id="view-board" class="divide-y divide-slate-200">
-                        
-                        <!-- PART 1: TASK LIST TABLE (TOP) -->
                         <div class="p-3.5 sm:p-5">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2 whitespace-nowrap">
@@ -465,14 +510,11 @@
                                             <th class="py-3 px-3 text-right w-20 whitespace-nowrap">จัดการ</th>
                                         </tr>
                                     </thead>
-                                    <tbody id="task-list-tbody" class="divide-y divide-slate-100 text-sm">
-                                        <!-- Populated by JS -->
-                                    </tbody>
+                                    <tbody id="task-list-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
                                 </table>
                             </div>
                         </div>
 
-                        <!-- PART 2: ALL TASK KANBAN BOARD (BOTTOM) -->
                         <div class="p-4 sm:p-5 bg-slate-50/40">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
@@ -484,7 +526,6 @@
                             </div>
                             <div class="overflow-x-auto pb-2">
                                 <div class="grid grid-cols-5 gap-3.5 min-w-[1050px]" id="kanban-board">
-                                    <!-- Column 1: To-Do -->
                                     <div class="bg-slate-100/90 rounded-2xl p-3 border border-slate-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -496,7 +537,6 @@
                                         <div id="col-todo" data-status="todo" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
                                     </div>
 
-                                    <!-- Column 2: In Progress 30% -->
                                     <div class="bg-sky-50/80 rounded-2xl p-3 border border-sky-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -508,7 +548,6 @@
                                         <div id="col-prog30" data-status="prog30" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
                                     </div>
 
-                                    <!-- Column 3: In Progress 50% -->
                                     <div class="bg-blue-50/80 rounded-2xl p-3 border border-blue-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -520,7 +559,6 @@
                                         <div id="col-prog50" data-status="prog50" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
                                     </div>
 
-                                    <!-- Column 4: In Progress 80% -->
                                     <div class="bg-indigo-50/80 rounded-2xl p-3 border border-indigo-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -532,7 +570,6 @@
                                         <div id="col-prog80" data-status="prog80" class="kanban-col flex-1 space-y-2.5 rounded-xl p-1"></div>
                                     </div>
 
-                                    <!-- Column 5: Completed -->
                                     <div class="bg-emerald-50/80 rounded-2xl p-3 border border-emerald-200/70 flex flex-col">
                                         <div class="flex items-center justify-between mb-3 px-1">
                                             <div class="flex items-center gap-2">
@@ -546,18 +583,12 @@
                                 </div>
                             </div>
                         </div>
-
                     </div>
                 </div>
-
             </div>
 
-            <!-- ========================================== -->
-            <!-- SECTION 2: TOGETHER MODE (โหมดคู่กัน)       -->
-            <!-- ========================================== -->
+            <!-- SECTION 2: TOGETHER MODE -->
             <div id="section-together" class="hidden space-y-6">
-                
-                <!-- Couple Hero Banner (Anniversary & Birthdays) -->
                 <div class="bg-gradient-to-r from-rose-500 via-pink-500 to-purple-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
                     <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                         <div>
@@ -569,9 +600,7 @@
                             <p class="text-pink-100 text-sm mt-1">บันทึกวันสำคัญ แพลนสิ่งที่อยากทำด้วยกัน และเก็บภาพความประทับใจ</p>
                         </div>
 
-                        <!-- Date Counters -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <!-- Anniversary -->
                             <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center">
                                 <div class="text-xs text-pink-100 flex items-center justify-center gap-1">
                                     <i data-lucide="heart" class="w-3.5 h-3.5 fill-white"></i> วันครบรอบคบกัน
@@ -579,18 +608,16 @@
                                 <div id="days-together" class="text-2xl font-bold mt-1">0 วัน</div>
                                 <div id="anniversary-countdown" class="text-[11px] text-pink-100 mt-0.5">อีก 0 วันจะครบรอบ</div>
                             </div>
-                            <!-- Partner A Birthday -->
                             <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center">
-                                <div class="text-xs text-pink-100 flex items-center justify-center gap-1">
-                                    <i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิดนนท์
+                                <div id="bday-a-title" class="text-xs text-pink-100 flex items-center justify-center gap-1">
+                                    <i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิดฝั่งที่ 1
                                 </div>
                                 <div id="bday-a-countdown" class="text-2xl font-bold mt-1">อีก 0 วัน</div>
                                 <div id="bday-a-date-label" class="text-[11px] text-pink-100 mt-0.5">15 พ.ค.</div>
                             </div>
-                            <!-- Partner B Birthday -->
                             <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center">
-                                <div class="text-xs text-pink-100 flex items-center justify-center gap-1">
-                                    <i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิดมายด์
+                                <div id="bday-b-title" class="text-xs text-pink-100 flex items-center justify-center gap-1">
+                                    <i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิดฝั่งที่ 2
                                 </div>
                                 <div id="bday-b-countdown" class="text-2xl font-bold mt-1">อีก 0 วัน</div>
                                 <div id="bday-b-date-label" class="text-[11px] text-pink-100 mt-0.5">22 ต.ค.</div>
@@ -598,7 +625,6 @@
                         </div>
                     </div>
 
-                    <!-- Edit Important Dates Button -->
                     <div class="relative z-10 mt-4 pt-4 border-t border-white/20 flex justify-end">
                         <button onclick="openDatesModal()" class="text-xs bg-white/20 hover:bg-white/30 px-3.5 py-1.5 rounded-xl font-medium flex items-center gap-1.5 transition-colors">
                             <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> ตั้งค่าวันครบรอบ & วันเกิด
@@ -606,10 +632,7 @@
                     </div>
                 </div>
 
-                <!-- Two Columns: Shared Activities Checklist & Photo Album -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    
-                    <!-- Left 5 Cols: Shared Activities / Bucket List -->
                     <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
                         <div class="flex items-center justify-between mb-4">
                             <div class="flex items-center gap-2">
@@ -621,7 +644,6 @@
                             <span id="shared-activity-progress" class="text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">0/0 สำเร็จ</span>
                         </div>
 
-                        <!-- Add Activity Form -->
                         <form onsubmit="handleAddSharedActivity(event)" class="flex gap-2 mb-4">
                             <input type="text" id="shared-activity-input" placeholder="เพิ่มกิจกรรม เช่น ไปดูหนัง, เที่ยวทะเล..." required class="flex-1 bg-slate-100 border-0 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
                             <button type="submit" class="px-3.5 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-1">
@@ -629,13 +651,9 @@
                             </button>
                         </form>
 
-                        <!-- Checklist Items -->
-                        <div id="shared-activities-list" class="space-y-2 flex-1 overflow-y-auto max-h-[380px]">
-                            <!-- Populated by JS -->
-                        </div>
+                        <div id="shared-activities-list" class="space-y-2 flex-1 overflow-y-auto max-h-[380px]"></div>
                     </div>
 
-                    <!-- Right 7 Cols: Photo Memories Gallery -->
                     <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <div class="flex items-center gap-2">
@@ -652,22 +670,198 @@
                             </button>
                         </div>
 
-                        <!-- Photo Grid -->
-                        <div id="photo-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <!-- Populated by JS -->
-                        </div>
+                        <div id="photo-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
                     </div>
-
                 </div>
             </div>
 
+            <!-- SECTION 3: ALL-IN-ONE SETTINGS PAGE -->
+            <div id="section-settings" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="settings" class="w-6 h-6 text-slate-800"></i>
+                            <span>ตั้งค่าระบบและข้อมูลทั้งหมด (Settings)</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">จัดการโปรไฟล์ Gmail ของคุณและคู่รัก วันสำคัญ แจ้งเตือน LINE และสำรองข้อมูลในหน้าเดียว</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="switchWorkspace('me')" class="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-2xl text-xs sm:text-sm font-semibold transition-all">
+                            กลับหน้าหลัก
+                        </button>
+                        <button type="button" onclick="saveAllSettingsFromPage()" class="px-5 py-2.5 bg-slate-900 hover:bg-black text-white rounded-2xl text-xs sm:text-sm font-semibold shadow-md flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span>บันทึกการตั้งค่าทั้งหมด</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- My Gmail Profile -->
+                    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div class="flex items-center gap-3">
+                                <div id="set-avatar-preview-me" class="w-14 h-14 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-lg overflow-hidden border-2 border-blue-100 shadow-sm">
+                                    G
+                                </div>
+                                <div>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">โปรไฟล์ Gmail ของฉัน</span>
+                                    <h3 class="font-bold text-slate-800 mt-1">ข้อมูลบัญชีที่กำลังใช้งาน</h3>
+                                </div>
+                            </div>
+                            <label class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                <span>เปลี่ยนรูป</span>
+                                <input type="file" accept="image/*" onchange="handleSettingsAvatarUpload(event, 'me')" class="hidden">
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อแสดงผล (Display Name)</label>
+                                <input type="text" id="set-name-me" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Gmail Address</label>
+                                <input type="email" id="set-email-me" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-500 cursor-not-allowed">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน (Password)</label>
+                            <input type="text" id="set-password-me" placeholder="ตั้งรหัสผ่านสำหรับล็อกอินด้วย Gmail" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Partner Profile -->
+                    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div class="flex items-center gap-3">
+                                <div id="set-avatar-preview-partner" class="w-14 h-14 rounded-full bg-pink-500 text-white flex items-center justify-center font-bold text-lg overflow-hidden border-2 border-pink-100 shadow-sm">
+                                    ♥
+                                </div>
+                                <div>
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-pink-600 bg-pink-50 px-2.5 py-0.5 rounded-full">บัญชี Gmail ของแฟน</span>
+                                    <h3 id="set-partner-heading" class="font-bold text-slate-800 mt-1">รอการเชื่อมต่อบัญชีของแฟน</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อแสดงผลของแฟน</label>
+                                <input type="text" id="set-name-partner" placeholder="ชื่อของแฟน" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Gmail ของแฟน</label>
+                                <input type="email" id="set-email-partner" placeholder="partner@gmail.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-500">
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-400">เมื่อแฟนล็อกอินด้วย Gmail ของตัวเอง ระบบจะซิงค์ชื่อและรูปโปรไฟล์ให้อัตโนมัติ</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+                            <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center">
+                                <i data-lucide="heart" class="w-4 h-4 fill-rose-500"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800">วันสำคัญของคู่รัก</h3>
+                                <p class="text-xs text-slate-400">ใช้นับวันคบกันและแจ้งเตือนนับถอยหลังในโหมดคู่กัน</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่เริ่มคบกัน (วันครบรอบ)</label>
+                                <input type="date" id="set-date-anniversary" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            </div>
+                            <div>
+                                <label id="set-label-bdayA" class="block text-xs font-semibold text-slate-600 mb-1">วันเกิดของฉัน</label>
+                                <input type="date" id="set-date-bdayA" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            </div>
+                            <div>
+                                <label id="set-label-bdayB" class="block text-xs font-semibold text-slate-600 mb-1">วันเกิดของแฟน</label>
+                                <input type="date" id="set-date-bdayB" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-800">การซิงค์ข้อมูล & แจ้งเตือน LINE</h3>
+                                    <p class="text-xs text-slate-400">ซิงค์ข้อมูลผ่าน Google Apps Script และส่งแจ้งเตือนเข้า LINE</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="syncSharedStateFromBackend(true)" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition-colors">
+                                ↻ ซิงค์ข้อมูลเดี๋ยวนี้
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70">
+                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" id="set-notify-enabled" class="w-4 h-4 rounded text-emerald-600">
+                                <span class="text-xs sm:text-sm font-medium text-slate-700">เปิดใช้งานแจ้งเตือนเข้า LINE อัตโนมัติ (งานเสร็จ / แชท / รูปใหม่)</span>
+                            </label>
+                            <button type="button" onclick="testBotNotificationFromSettings()" class="px-3.5 py-1.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-semibold transition-colors">
+                                ทดสอบส่งเข้า LINE
+                            </button>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-slate-600">สำรอง / กู้คืนข้อมูลทั้งหมด (JSON):</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="exportBackupJson()" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">
+                                    Export JSON
+                                </button>
+                                <label class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer">
+                                    Import JSON
+                                    <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800">จัดการรายการกิจกรรมคู่รัก & อัลบั้มความทรงจำ</h3>
+                                <p class="text-xs text-slate-400">เพิ่มหรือลบรายการกิจกรรมและรูปความทรงจำได้จากหน้าตั้งค่านี้โดยตรง</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openPhotoModal()" class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i> เพิ่มรูปความทรงจำ
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label class="block text-xs font-semibold text-slate-600">รายการกิจกรรมที่ต้องทำร่วมกัน</label>
+                            <div id="settings-activities-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-semibold text-slate-600">รูปความทรงจำที่บันทึกไว้ (<span id="settings-photos-count">0</span> รูป)</label>
+                            <div id="settings-photos-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </main>
     </div>
 
-    <!-- ========================================== -->
-    <!-- MODALS                                     -->
-    <!-- ========================================== -->
-
+    <!-- MODALS -->
     <!-- 1. ADD / EDIT TASK MODAL -->
     <div id="task-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
@@ -742,11 +936,11 @@
                     <input type="date" id="input-anniversary" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันเกิดนนท์</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันเกิดฝั่งที่ 1</label>
                     <input type="date" id="input-bday-a" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันเกิดมายด์</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันเกิดฝั่งที่ 2</label>
                     <input type="date" id="input-bday-b" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
@@ -784,59 +978,6 @@
                     <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-purple-600 hover:bg-purple-700 text-white">บันทึกรูปภาพ</button>
                 </div>
             </form>
-        </div>
-    </div>
-
-    <!-- 4. BACKEND WEBHOOK LINK & BACKUP MODAL -->
-    <div id="notify-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
-            <div class="flex items-center justify-between mb-3">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                        <i data-lucide="bot" class="w-5 h-5"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-slate-800">เชื่อมต่อหลังบ้าน & สำรองข้อมูล</h3>
-                </div>
-                <button onclick="closeNotifyModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
-                ค่า <b>LINE Channel Access Token</b> และ <b>Group ID</b> ถูกกำหนดไว้ที่หลังบ้าน Google Apps Script เรียบร้อยแล้ว ไม่ต้องตั้งค่าซ้ำทั้งคู่ครับ เพียงวางลิงก์ Web App <code>/exec</code> ที่นี่เพื่อซิงค์แชทและส่งแจ้งเตือนเข้า LINE
-            </p>
-            <form onsubmit="handleSaveNotifySettings(event)" class="space-y-3">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Google Apps Script Web App URL (/exec)</label>
-                    <input type="url" id="notify-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm">
-                </div>
-                <div class="flex items-center gap-2 pt-1">
-                    <input type="checkbox" id="notify-enabled" class="w-4 h-4 rounded text-emerald-600">
-                    <label for="notify-enabled" class="text-xs font-medium text-slate-700">เปิดใช้งานการส่งแจ้งเตือนเข้า LINE อัตโนมัติ (งานเสร็จ / แชท / เพิ่มรูป)</label>
-                </div>
-                <div class="pt-3 flex items-center justify-between gap-2 border-t border-slate-100">
-                    <button type="button" onclick="testBotNotification()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
-                        ทดสอบส่งข้อความ LINE
-                    </button>
-                    <div class="flex gap-2">
-                        <button type="button" onclick="closeNotifyModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">ปิด</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">บันทึกลิงก์</button>
-                    </div>
-                </div>
-            </form>
-
-            <!-- Backup / Restore JSON -->
-            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-slate-600">สำรองข้อมูลข้ามเครื่อง:</span>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="exportBackupJson()" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">
-                        Export JSON
-                    </button>
-                    <label class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer">
-                        Import JSON
-                        <input type="file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
-                    </label>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -900,19 +1041,18 @@
         function applySavedSnapshot(saved) {
             if (!saved || typeof saved !== 'object') return false;
             if (saved.users && typeof saved.users === 'object') {
-                const nextUsers = { ...window.users };
-                ['userA', 'userB'].forEach((uid) => {
-                    if (saved.users[uid] && typeof saved.users[uid] === 'object') {
-                        const inc = saved.users[uid];
-                        const cur = nextUsers[uid] || {};
-                        const incTs = Number(inc.profileUpdatedAt || 0);
-                        const curTs = Number(cur.profileUpdatedAt || 0);
-                        if (curTs > incTs && cur.name) {
-                            nextUsers[uid] = { ...inc, ...cur };
-                        } else {
-                            nextUsers[uid] = { ...cur, ...inc };
-                        }
-                    }
+                const nextUsers = { ...(window.users || {}) };
+                Object.keys(saved.users).forEach((uid) => {
+                    const inc = saved.users[uid];
+                    if (!inc || typeof inc !== 'object') return;
+                    const cleanId = String(inc.email || uid).trim().toLowerCase();
+                    if (!cleanId) return;
+                    const cur = nextUsers[cleanId] || {};
+                    const incTs = Number(inc.profileUpdatedAt || 0);
+                    const curTs = Number(cur.profileUpdatedAt || 0);
+                    nextUsers[cleanId] = curTs > incTs && cur.name
+                        ? { ...inc, ...cur, id: cleanId, email: cleanId }
+                        : { ...cur, ...inc, id: cleanId, email: cleanId };
                 });
                 window.users = nextUsers;
             }
@@ -955,13 +1095,6 @@
                 if (window.currentUser) {
                     localStorage.setItem(SESSION_USER_KEY, window.currentUser);
                 }
-                try {
-                    window.name = JSON.stringify({
-                        __cs_persist__: true,
-                        user: window.currentUser || null,
-                        webhookUrl: window.notifyConfig?.webhookUrl || ''
-                    });
-                } catch (e) {}
                 saveToIdb(serialized);
             } catch (e) {
                 console.warn("LocalStorage save warning:", e);
@@ -976,28 +1109,17 @@
                     try {
                         applySavedSnapshot(JSON.parse(idbRaw));
                     } catch (e) {}
-                } else {
-                    try {
-                        if (window.name && window.name.includes('__cs_persist__')) {
-                            const wn = JSON.parse(window.name);
-                            if (wn.webhookUrl) window.notifyConfig.webhookUrl = wn.webhookUrl;
-                        }
-                    } catch (e) {}
                 }
             }
 
             if (typeof renderAccountList === 'function') renderAccountList();
 
-            // Auto-resume last logged-in account when user closes and reopens tab
             let savedUser = null;
             try {
                 savedUser = localStorage.getItem(SESSION_USER_KEY);
                 if (!savedUser) {
                     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
                     if (raw) savedUser = JSON.parse(raw).lastLoggedInUser;
-                }
-                if (!savedUser && window.name && window.name.includes('__cs_persist__')) {
-                    savedUser = JSON.parse(window.name).user;
                 }
             } catch (e) {}
 
@@ -1034,20 +1156,19 @@
                         if (snapshot.exists()) {
                             const data = snapshot.data();
                             if (data.users && typeof data.users === 'object') {
-                                const nextUsers = { ...window.users };
-                                ['userA', 'userB'].forEach((uid) => {
-                                    if (data.users[uid] && typeof data.users[uid] === 'object') {
-                                        const inc = data.users[uid];
-                                        const cur = nextUsers[uid] || {};
-                                        const incTs = Number(inc.profileUpdatedAt || 0);
-                                        const curTs = Number(cur.profileUpdatedAt || 0);
-                                        const recentlyEdited = curTs > 0 && (Date.now() - curTs < 120000);
-                                        if ((curTs > incTs || recentlyEdited) && cur.name) {
-                                            nextUsers[uid] = { ...inc, ...cur };
-                                        } else {
-                                            nextUsers[uid] = { ...cur, ...inc };
-                                        }
-                                    }
+                                const nextUsers = { ...(window.users || {}) };
+                                Object.keys(data.users).forEach((uid) => {
+                                    const inc = data.users[uid];
+                                    if (!inc || typeof inc !== 'object') return;
+                                    const cleanId = String(inc.email || uid).trim().toLowerCase();
+                                    if (!cleanId) return;
+                                    const cur = nextUsers[cleanId] || {};
+                                    const incTs = Number(inc.profileUpdatedAt || 0);
+                                    const curTs = Number(cur.profileUpdatedAt || 0);
+                                    const recentlyEdited = curTs > 0 && (Date.now() - curTs < 120000);
+                                    nextUsers[cleanId] = ((curTs > incTs || recentlyEdited) && cur.name)
+                                        ? { ...inc, ...cur, id: cleanId, email: cleanId, avatar: cur.avatar || inc.avatar || '' }
+                                        : { ...cur, ...inc, id: cleanId, email: cleanId, avatar: inc.avatar || cur.avatar || '' };
                                 });
                                 window.users = nextUsers;
                             }
@@ -1062,9 +1183,13 @@
                             renderAccountList();
                             if (window.currentUser) {
                                 updateHeaderProfileUI();
-                                window.renderTasks();
-                                window.renderNotes();
-                                window.renderTogetherMode();
+                                if (activeWorkspace === 'settings') {
+                                    renderSettingsPage();
+                                } else {
+                                    window.renderTasks();
+                                    window.renderNotes();
+                                    window.renderTogetherMode();
+                                }
                             }
                         } else {
                             window.syncToCloud();
@@ -1082,8 +1207,6 @@
             window.saveAllLocalPersistence();
             if (typeof window.syncSharedStateToAppsScriptBackend === 'function') {
                 window.syncSharedStateToAppsScriptBackend();
-            } else if (typeof window.syncTasksToAppsScriptBackend === 'function') {
-                window.syncTasksToAppsScriptBackend();
             }
 
             if (!isCloudReady || !db || !auth?.currentUser) return;
@@ -1109,19 +1232,19 @@
     </script>
 
     <script>
-        // --- 1. APPLICATION STATE ---
-        // คุณสามารถใส่ลิงก์ Google Apps Script Web App (/exec) เริ่มต้นตรงนี้ได้ทันที เพื่อไม่ต้องกรอกบนหน้าเว็บ
-        const DEFAULT_APPS_SCRIPT_URL = "";
+        // --- 1. APPLICATION STATE & BACKEND CONFIGURATION ---
+        // ตั้งค่าลิงก์ Google Apps Script Web App (/exec) และ Google OAuth Client ID ที่นี่
+        const BACKEND_APPS_SCRIPT_URL = "";
+        const BACKEND_GOOGLE_CLIENT_ID = "";
 
-        window.users = {
-            userA: { id: 'userA', name: 'นนท์', username: '@non_dev', short: 'น', avatar: '', color: 'blue', profileUpdatedAt: 0 },
-            userB: { id: 'userB', name: 'มายด์', username: '@mind_design', short: 'ม', avatar: '', color: 'pink', profileUpdatedAt: 0 }
-        };
-
-        window.currentUser = null;    // 'userA' or 'userB'
-        let activeWorkspace = 'me';   // 'me', 'partner', 'together'
-        let currentCalendarDate = new Date(2026, 11, 10); // Dec 2026
+        // บัญชีผู้ใช้แบบ Dynamic ตาม Gmail
+        window.users = {};
+        window.currentUser = null;
+        let activeWorkspace = 'me';
+        let currentCalendarDate = new Date(2026, 11, 10);
         let pendingRegisterAvatar = '';
+        let syncPollTimer = null;
+        let isSyncingFromBackend = false;
 
         const statusMeta = {
             todo: { label: 'To-Do', progress: 0, badgeClass: 'bg-slate-100 text-slate-700', barClass: 'bg-slate-400' },
@@ -1131,40 +1254,27 @@
             completed: { label: 'Completed', progress: 100, badgeClass: 'bg-emerald-100 text-emerald-700', barClass: 'bg-emerald-500' }
         };
 
-        // Initial Mock Tasks
         window.tasks = [
             { id: 't1', owner: 'userA', title: 'สรุปรายงานยอดขายประจำเดือน', category: 'งานประจำ', priority: 'สูง', status: 'prog80', dueDate: '2026-12-10' },
             { id: 't2', owner: 'userA', title: 'โอนเงินออมเข้าบัญชีคู่รัก', category: 'การเงิน', priority: 'สูง', status: 'completed', dueDate: '2026-12-05' },
             { id: 't3', owner: 'userA', title: 'จองร้านอาหารวันครบรอบ', category: 'ส่วนตัว', priority: 'ปานกลาง', status: 'prog30', dueDate: '2026-12-14' },
-            { id: 't4', owner: 'userA', title: 'วิ่งออกกำลังกาย 5 กม.', category: 'สุขภาพ', priority: 'ต่ำ', status: 'todo', dueDate: '2026-12-09' },
-            { id: 't5', owner: 'userB', title: 'ออกแบบแบนเนอร์โปรโมชั่นปีใหม่', category: 'งานประจำ', priority: 'สูง', status: 'prog50', dueDate: '2026-12-11' },
-            { id: 't6', owner: 'userB', title: 'เตรียมของขวัญวันเกิดแฟน', category: 'ส่วนตัว', priority: 'สูง', status: 'prog80', dueDate: '2026-12-15' },
-            { id: 't7', owner: 'userB', title: 'เรียนคอร์ส UX/UI บทที่ 4', category: 'เรียนรู้', priority: 'ปานกลาง', status: 'completed', dueDate: '2026-12-04' }
+            { id: 't4', owner: 'userA', title: 'วิ่งออกกำลังกาย 5 กม.', category: 'สุขภาพ', priority: 'ต่ำ', status: 'todo', dueDate: '2026-12-09' }
         ];
 
-        // Couple Notes Chat
-        window.notes = [
-            { id: 'n1', sender: 'userA', text: 'วันนี้ประชุมบ่าย 2 เสร็จแล้วเดี๋ยวโทรหานะครับ ❤️', time: '10:15' },
-            { id: 'n2', sender: 'userB', text: 'โอเคค่า ตั้งใจทำงานนะคนเก่ง อย่าลืมทานข้าวเที่ยงด้วยนะ 🍱', time: '10:18' },
-            { id: 'n3', sender: 'userA', text: 'รับทราบครับผม! เย็นนี้เจอกันนะ 🥰', time: '10:20' }
-        ];
+        window.notes = [];
 
-        // Couple Special Dates
         window.coupleDates = {
             anniversary: '2024-02-14',
             bdayA: '1998-05-15',
             bdayB: '1999-10-22'
         };
 
-        // Shared Activities Checklist
         window.sharedActivities = [
             { id: 'sa1', title: 'ไปดูหนังรอบดึกด้วยกันสุดสัปดาห์นี้', done: true },
             { id: 'sa2', title: 'ทริปแคมป์ปิ้งดูดาวที่เขาใหญ่', done: false },
-            { id: 'sa3', title: 'ทำอาหารเย็นกินด้วยกันที่ห้อง', done: false },
-            { id: 'sa4', title: 'วิ่งมาราธอนระยะ 10K คู่กัน', done: false }
+            { id: 'sa3', title: 'ทำอาหารเย็นกินด้วยกันที่ห้อง', done: false }
         ];
 
-        // Photo Memories
         window.photoMemories = [
             {
                 id: 'pm1',
@@ -1180,184 +1290,348 @@
             }
         ];
 
-        // Backend Webhook Config (Token/Group ID managed on Google Apps Script backend)
         window.notifyConfig = {
             provider: 'line',
-            token: '',
-            chatId: '',
-            webhookUrl: DEFAULT_APPS_SCRIPT_URL,
             enabled: true
         };
 
         function getActiveBackendUrl() {
-            const url = (window.notifyConfig && window.notifyConfig.webhookUrl)
-                ? String(window.notifyConfig.webhookUrl).trim()
-                : '';
-            return url || DEFAULT_APPS_SCRIPT_URL;
+            return String(BACKEND_APPS_SCRIPT_URL || '').trim();
         }
 
-        // --- 2. AUTHENTICATION, ACCOUNT CREATION & NAVIGATION ---
-        function renderAvatarHtml(user, sizeClasses = 'w-12 h-12 text-lg') {
-            const bgClass = user.color === 'pink' ? 'bg-pink-500' : 'bg-blue-500';
-            if (user.avatar) {
-                return `<img src="${user.avatar}" alt="${user.name}" class="${sizeClasses} rounded-full object-cover shadow-sm border-2 border-white">`;
-            }
-            return `<div class="${sizeClasses} rounded-full ${bgClass} text-white flex items-center justify-center font-bold shadow-sm">${user.short}</div>`;
+        function normalizeEmailKey(email) {
+            return String(email || '').trim().toLowerCase();
         }
 
-        function renderAccountList() {
-            const container = document.getElementById('account-list-container');
-            if (!container) return;
-            container.innerHTML = '';
-
-            ['userA', 'userB'].forEach(uid => {
-                const u = window.users[uid];
-                const isPink = u.color === 'pink';
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.onclick = () => loginAs(uid);
-                btn.className = `w-full p-3.5 rounded-2xl border-2 ${isPink ? 'border-pink-100 hover:border-pink-500 bg-pink-50/50 hover:bg-pink-50' : 'border-blue-100 hover:border-blue-500 bg-blue-50/50 hover:bg-blue-50'} transition-all flex items-center justify-between group text-left`;
-                btn.innerHTML = `
-                    <div class="flex items-center gap-3">
-                        ${renderAvatarHtml(u, 'w-12 h-12 text-lg')}
-                        <div>
-                            <div class="font-semibold text-slate-800 ${isPink ? 'group-hover:text-pink-600' : 'group-hover:text-blue-600'} transition-colors">${u.name}</div>
-                            <div class="text-xs text-slate-500">รหัส: ${u.username} • แก้ไขงานตัวเองได้</div>
-                        </div>
-                    </div>
-                    <i data-lucide="arrow-right" class="w-5 h-5 ${isPink ? 'text-pink-400' : 'text-blue-400'} group-hover:translate-x-1 transition-transform"></i>
-                `;
-                container.appendChild(btn);
+        function getAllAccountKeys() {
+            return Object.keys(window.users || {}).filter(function(k) {
+                return window.users[k] && (window.users[k].email || k.indexOf('@') !== -1);
             });
-            lucide.createIcons();
+        }
+
+        function getPartnerId() {
+            const meKey = normalizeEmailKey(window.currentUser);
+            const keys = getAllAccountKeys();
+            return keys.find(function(k) { return normalizeEmailKey(k) !== meKey; }) || null;
+        }
+
+        function compressImageToDataUrl(source, maxSize = 160, quality = 0.72) {
+            return new Promise(function(resolve) {
+                try {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        let w = img.width || maxSize;
+                        let h = img.height || maxSize;
+                        if (w > h) {
+                            if (w > maxSize) { h *= maxSize / w; w = maxSize; }
+                        } else {
+                            if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+                        }
+                        canvas.width = Math.max(1, Math.round(w));
+                        canvas.height = Math.max(1, Math.round(h));
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = function() {
+                        resolve(typeof source === 'string' && source.indexOf('blob:') !== 0 ? source : '');
+                    };
+
+                    if (typeof source === 'string') {
+                        img.src = source;
+                    } else if (source instanceof Blob || source instanceof File) {
+                        const reader = new FileReader();
+                        reader.onload = function(evt) { img.src = evt.target.result; };
+                        reader.onerror = function() { resolve(''); };
+                        reader.readAsDataURL(source);
+                    } else {
+                        resolve('');
+                    }
+                } catch (e) {
+                    resolve('');
+                }
+            });
+        }
+
+        // --- 2. GMAIL AUTHENTICATION & ACCOUNT CREATION ---
+        function togglePasswordVisibility(inputId, btnEl) {
+            const inp = document.getElementById(inputId);
+            if (!inp) return;
+            const isPwd = inp.type === 'password';
+            inp.type = isPwd ? 'text' : 'password';
+            if (btnEl) {
+                btnEl.innerHTML = `<i data-lucide="${isPwd ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+                if (window.lucide) lucide.createIcons();
+            }
         }
 
         function switchAuthTab(tab) {
-            const loginTab = document.getElementById('auth-tab-login');
-            const regTab = document.getElementById('auth-tab-register');
             const loginPanel = document.getElementById('auth-panel-login');
             const regPanel = document.getElementById('auth-panel-register');
+            const headingTitle = document.getElementById('auth-heading-title');
+            const headingSub = document.getElementById('auth-heading-subtitle');
+            const footerPrompt = document.getElementById('auth-footer-prompt');
+            const footerBtn = document.getElementById('auth-footer-toggle-btn');
 
             if (tab === 'login') {
-                loginTab.classList.add('bg-white', 'text-slate-800', 'shadow-sm', 'font-semibold');
-                loginTab.classList.remove('text-slate-500');
-                regTab.classList.remove('bg-white', 'text-slate-800', 'shadow-sm', 'font-semibold');
-                regTab.classList.add('text-slate-500');
                 loginPanel.classList.remove('hidden');
                 regPanel.classList.add('hidden');
+                if (headingTitle) headingTitle.textContent = 'Sign in to continue';
+                if (headingSub) headingSub.textContent = 'เข้าสู่ระบบ CoupleSync ด้วยบัญชี Gmail ของคุณ';
+                if (footerPrompt) footerPrompt.textContent = "Don't have an account?";
+                if (footerBtn) footerBtn.textContent = 'Sign Up';
             } else {
-                regTab.classList.add('bg-white', 'text-slate-800', 'shadow-sm', 'font-semibold');
-                regTab.classList.remove('text-slate-500');
-                loginTab.classList.remove('bg-white', 'text-slate-800', 'shadow-sm', 'font-semibold');
-                loginTab.classList.add('text-slate-500');
                 regPanel.classList.remove('hidden');
                 loginPanel.classList.add('hidden');
+                if (headingTitle) headingTitle.textContent = 'Create your Gmail account';
+                if (headingSub) headingSub.textContent = 'ตั้งชื่อ โปรไฟล์ และรหัสผ่านสำหรับเข้าใช้งาน';
+                if (footerPrompt) footerPrompt.textContent = 'Already have an account?';
+                if (footerBtn) footerBtn.textContent = 'Sign In';
             }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleAuthModeFromFooter() {
+            const regHidden = document.getElementById('auth-panel-register')?.classList.contains('hidden');
+            switchAuthTab(regHidden ? 'register' : 'login');
         }
 
         function previewRegisterAvatar(e) {
-            const file = e.target.files[0];
+            const file = e.target.files && e.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(evt) {
-                const img = new Image();
-                img.onload = function() {
-                    const canvas = document.createElement('canvas');
-                    const maxSize = 200;
-                    let w = img.width, h = img.height;
-                    if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
-                    else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
-                    canvas.width = w;
-                    canvas.height = h;
-                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                    pendingRegisterAvatar = canvas.toDataURL('image/jpeg', 0.8);
-
-                    const preview = document.getElementById('reg-avatar-preview');
-                    preview.innerHTML = `<img src="${pendingRegisterAvatar}" class="w-full h-full object-cover">`;
-                    preview.classList.remove('border-dashed');
-                };
-                img.src = evt.target.result;
-            };
-            reader.readAsDataURL(file);
+            compressImageToDataUrl(file, 160, 0.72).then(function(dataUrl) {
+                if (!dataUrl) return;
+                pendingRegisterAvatar = dataUrl;
+                const preview = document.getElementById('reg-avatar-preview');
+                preview.innerHTML = `<img src="${pendingRegisterAvatar}" class="w-full h-full object-cover">`;
+                preview.classList.remove('border-dashed');
+            });
         }
 
-        function handleCreateAccount(e) {
-            e.preventDefault();
-            const name = document.getElementById('reg-name').value.trim();
-            let username = document.getElementById('reg-username').value.trim();
-            const roleId = document.getElementById('reg-role').value;
+        async function completeGmailProfileLogin(email, displayName, pictureUrl, customPassword = '', customAvatar = '') {
+            const cleanEmail = normalizeEmailKey(email);
+            if (!cleanEmail || cleanEmail.indexOf('@') === -1) {
+                showToast('กรุณากรอกอีเมล Gmail ให้ถูกต้อง');
+                return;
+            }
 
-            if (!name) return;
-            if (!username.startsWith('@')) username = '@' + username;
+            const existing = window.users[cleanEmail] || {};
+            const inferredName = String(displayName || '').trim() || existing.name || cleanEmail.split('@')[0];
 
-            const existing = window.users[roleId] || {};
-            const nowTs = Date.now();
-            window.users[roleId] = {
+            let avatarData = customAvatar || '';
+            if (!avatarData && pictureUrl) {
+                avatarData = await compressImageToDataUrl(pictureUrl, 160, 0.72);
+            }
+            if (!avatarData) {
+                avatarData = existing.avatar || '';
+            }
+
+            const existingKeys = getAllAccountKeys();
+            const isSecondUser = existingKeys.length > 0 && existingKeys.indexOf(cleanEmail) === -1;
+            const assignedColor = existing.color || (isSecondUser ? 'pink' : 'blue');
+
+            window.users[cleanEmail] = {
                 ...existing,
-                id: roleId,
-                name: name,
-                username: username,
-                short: name.charAt(0),
-                avatar: pendingRegisterAvatar || existing.avatar || '',
-                color: roleId === 'userB' ? 'pink' : 'blue',
-                profileUpdatedAt: nowTs
+                id: cleanEmail,
+                email: cleanEmail,
+                username: cleanEmail,
+                name: inferredName,
+                password: customPassword || existing.password || '',
+                short: inferredName.charAt(0).toUpperCase() || 'G',
+                avatar: avatarData,
+                color: assignedColor,
+                profileUpdatedAt: Date.now()
             };
-
-            pendingRegisterAvatar = '';
-            document.getElementById('reg-name').value = '';
-            document.getElementById('reg-username').value = '';
-            document.getElementById('reg-avatar-preview').innerHTML = `<i data-lucide="camera" class="w-6 h-6 mb-0.5"></i><span class="text-[10px] font-medium">ใส่รูปโปรไฟล์</span>`;
-            document.getElementById('reg-avatar-preview').classList.add('border-dashed');
 
             if (typeof window.saveAllLocalPersistence === 'function') {
                 window.saveAllLocalPersistence();
             }
             renderAccountList();
-            loginAs(roleId);
+            loginAs(cleanEmail);
             window.syncToCloud();
-            showToast(`บันทึกชื่อ/บัญชี "${name}" เรียบร้อยแล้ว! 🎉`);
         }
 
-        function getPartnerId() {
-            const activeUser = window.currentUser || 'userA';
-            return activeUser === 'userA' ? 'userB' : 'userA';
+        function triggerGmailLogin() {
+            const clientId = String(BACKEND_GOOGLE_CLIENT_ID || '').trim();
+            if (clientId && window.google && window.google.accounts && window.google.accounts.oauth2) {
+                try {
+                    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+                        client_id: clientId,
+                        scope: 'openid profile email',
+                        callback: async function(tokenResp) {
+                            if (!tokenResp || !tokenResp.access_token) {
+                                showToast('ยกเลิกหรือไม่ได้รับสิทธิ์จากบัญชี Google');
+                                return;
+                            }
+                            try {
+                                const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                                    headers: { Authorization: `Bearer ${tokenResp.access_token}` }
+                                });
+                                const profile = await res.json();
+                                await completeGmailProfileLogin(
+                                    profile.email || '',
+                                    profile.name || profile.given_name || '',
+                                    profile.picture || ''
+                                );
+                            } catch (err) {
+                                showToast('ดึงข้อมูลโปรไฟล์จาก Gmail ไม่สำเร็จ');
+                            }
+                        }
+                    });
+                    tokenClient.requestAccessToken({ prompt: 'select_account' });
+                    return;
+                } catch (err) {
+                    console.warn('Google OAuth token flow fallback:', err);
+                }
+            }
+
+            const emailInp = document.getElementById('login-email-input');
+            const typedEmail = normalizeEmailKey(emailInp ? emailInp.value : '');
+            if (typedEmail && typedEmail.indexOf('@') !== -1) {
+                completeGmailProfileLogin(typedEmail, '', '');
+                return;
+            }
+            const savedKeys = getAllAccountKeys();
+            if (savedKeys.length > 0) {
+                loginAs(savedKeys[0]);
+                return;
+            }
+            switchAuthTab('register');
+            showToast('กรุณากรอก Gmail ของคุณเพื่อสร้างบัญชีหรือเข้าสู่ระบบ');
+        }
+
+        function handleEmailPasswordSignIn(e) {
+            e.preventDefault();
+            const rawEmail = normalizeEmailKey(document.getElementById('login-email-input')?.value || '');
+            const rawPassword = (document.getElementById('login-password-input')?.value || '').trim();
+
+            if (!rawEmail || rawEmail.indexOf('@') === -1) {
+                showToast('กรุณากรอกอีเมล Gmail ให้ถูกต้อง');
+                return;
+            }
+
+            const existing = window.users[rawEmail];
+            if (existing) {
+                if (existing.password && rawPassword !== String(existing.password)) {
+                    showToast('รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+                    return;
+                }
+                loginAs(rawEmail);
+                return;
+            }
+
+            completeGmailProfileLogin(rawEmail, '', '', rawPassword);
+        }
+
+        function handleCreateAccount(e) {
+            e.preventDefault();
+            const name = (document.getElementById('reg-name')?.value || '').trim();
+            const email = normalizeEmailKey(document.getElementById('reg-username')?.value || '');
+            const password = (document.getElementById('reg-password')?.value || '').trim();
+
+            if (!name || !email || email.indexOf('@') === -1) {
+                showToast('กรุณากรอกชื่อและอีเมล Gmail ให้ครบถ้วน');
+                return;
+            }
+
+            const avatarToSave = pendingRegisterAvatar || '';
+            pendingRegisterAvatar = '';
+            document.getElementById('reg-name').value = '';
+            document.getElementById('reg-username').value = '';
+            document.getElementById('reg-password').value = '';
+            document.getElementById('reg-avatar-preview').innerHTML = `<i data-lucide="camera" class="w-5 h-5"></i><span class="text-[9px] font-medium mt-0.5">รูปโปรไฟล์</span>`;
+            document.getElementById('reg-avatar-preview').classList.add('border-dashed');
+
+            completeGmailProfileLogin(email, name, '', password, avatarToSave);
+        }
+
+        function renderAvatarHtml(user, sizeClasses = 'w-12 h-12 text-lg') {
+            const bgClass = user.color === 'pink' ? 'bg-pink-500' : 'bg-blue-500';
+            const initial = (user.short || (user.name ? user.name.charAt(0) : 'G')).toUpperCase();
+            if (user.avatar) {
+                return `<img src="${user.avatar}" alt="${user.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="${sizeClasses} rounded-full object-cover shadow-sm border border-white shrink-0"><div style="display:none" class="${sizeClasses} rounded-full ${bgClass} text-white items-center justify-center font-bold shadow-sm shrink-0">${initial}</div>`;
+            }
+            return `<div class="${sizeClasses} rounded-full ${bgClass} text-white flex items-center justify-center font-bold shadow-sm shrink-0">${initial}</div>`;
+        }
+
+        function renderAccountList() {
+            const wrapper = document.getElementById('saved-gmail-wrapper');
+            const container = document.getElementById('account-list-container');
+            if (!wrapper || !container) return;
+
+            const keys = getAllAccountKeys();
+            if (keys.length === 0) {
+                wrapper.classList.add('hidden');
+                container.innerHTML = '';
+                return;
+            }
+
+            wrapper.classList.remove('hidden');
+            container.innerHTML = '';
+
+            keys.forEach(function(uid) {
+                const u = window.users[uid];
+                const isPink = u.color === 'pink';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = function() { loginAs(uid); };
+                btn.className = `p-2 rounded-xl border ${isPink ? 'border-pink-100 hover:border-pink-400 bg-pink-50/40' : 'border-blue-100 hover:border-blue-400 bg-blue-50/40'} transition-all flex items-center gap-2 text-left min-w-0`;
+                btn.innerHTML = `
+                    ${renderAvatarHtml(u, 'w-7 h-7 text-xs')}
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-semibold text-slate-800 truncate">${u.name}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${u.email || uid}</div>
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+            if (window.lucide) lucide.createIcons();
         }
 
         function updateHeaderProfileUI() {
-            if (!window.currentUser) return;
+            if (!window.currentUser || !window.users[window.currentUser]) return;
             const me = window.users[window.currentUser];
-            const partner = window.users[getPartnerId()];
+            const partnerId = getPartnerId();
+            const partner = partnerId ? window.users[partnerId] : null;
 
             document.getElementById('current-user-name').textContent = me.name;
-            document.getElementById('label-partner-name').textContent = `งานของ${partner.name}`;
+            const partnerNameText = partner ? partner.name : 'แฟน';
+            document.getElementById('label-partner-name').textContent = `งานของ${partnerNameText}`;
             const mobilePartnerLabel = document.getElementById('mobile-label-partner-name');
-            if (mobilePartnerLabel) mobilePartnerLabel.textContent = `งานของ${partner.name}`;
-            document.getElementById('banner-partner-name').textContent = partner.name;
+            if (mobilePartnerLabel) mobilePartnerLabel.textContent = `งานของ${partnerNameText}`;
+            document.getElementById('banner-partner-name').textContent = partnerNameText;
+
+            const igPartnerName = document.getElementById('ig-chat-partner-name');
+            const igPartnerAvatar = document.getElementById('ig-chat-partner-avatar');
+            if (igPartnerName) igPartnerName.textContent = partner ? partner.name : 'คู่รักของฉัน';
+            if (igPartnerAvatar) {
+                if (partner && partner.avatar) {
+                    igPartnerAvatar.innerHTML = `<img src="${partner.avatar}" alt="${partner.name}" class="w-full h-full object-cover">`;
+                } else {
+                    igPartnerAvatar.textContent = partner ? (partner.short || partner.name.charAt(0).toUpperCase()) : '♥';
+                }
+            }
 
             const avatarContainer = document.getElementById('header-user-avatar');
             if (me.avatar) {
                 avatarContainer.innerHTML = `<img src="${me.avatar}" alt="${me.name}" class="w-full h-full object-cover">`;
             } else {
                 avatarContainer.className = `w-8 h-8 rounded-full ${me.color === 'pink' ? 'bg-pink-500' : 'bg-blue-500'} text-white flex items-center justify-center font-bold text-xs overflow-hidden border border-slate-200 shrink-0`;
-                avatarContainer.textContent = me.short;
+                avatarContainer.textContent = me.short || me.name.charAt(0).toUpperCase();
             }
         }
 
         function toggleMobileWorkspaceMenu(ev) {
-            if (ev && typeof ev.stopPropagation === 'function') {
-                ev.stopPropagation();
-            }
+            if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
             const menu = document.getElementById('mobile-workspace-dropdown');
             const chevron = document.getElementById('mobile-ws-chevron');
             if (!menu) return;
             const willOpen = menu.classList.contains('hidden');
             menu.classList.toggle('hidden', !willOpen);
-            if (chevron) {
-                chevron.classList.toggle('rotate-180', willOpen);
-            }
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                window.lucide.createIcons();
-            }
+            if (chevron) chevron.classList.toggle('rotate-180', willOpen);
+            if (window.lucide) window.lucide.createIcons();
         }
 
         function closeMobileWorkspaceMenu() {
@@ -1368,14 +1642,12 @@
         }
 
         function selectMobileWorkspace(mode, ev) {
-            if (ev && typeof ev.stopPropagation === 'function') {
-                ev.stopPropagation();
-            }
+            if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
             closeMobileWorkspaceMenu();
             switchWorkspace(mode);
         }
 
-        document.addEventListener('click', (e) => {
+        document.addEventListener('click', function(e) {
             const wrapper = document.getElementById('mobile-workspace-wrapper');
             const menu = document.getElementById('mobile-workspace-dropdown');
             if (!wrapper || !menu) return;
@@ -1385,6 +1657,7 @@
         });
 
         function loginAs(userId, silent = false) {
+            if (!window.users[userId]) return;
             window.currentUser = userId;
             if (typeof window.saveAllLocalPersistence === 'function') {
                 window.saveAllLocalPersistence();
@@ -1401,7 +1674,7 @@
             renderTogetherMode();
             syncSharedStateFromBackend(false);
             if (!silent) {
-                showToast(`ยินดีต้อนรับคุณ${me.name}! ซิงค์ข้อมูลเรียบร้อย`);
+                showToast(`ยินดีต้อนรับคุณ${me.name}!`);
             }
         }
 
@@ -1422,18 +1695,18 @@
         }
 
         function switchWorkspace(mode) {
-            if (!window.currentUser) {
-                window.currentUser = 'userA';
-            }
+            if (!window.currentUser) return;
             activeWorkspace = mode;
 
             const navBtns = {
                 me: document.getElementById('nav-my-board'),
                 partner: document.getElementById('nav-partner-board'),
-                together: document.getElementById('nav-together')
+                together: document.getElementById('nav-together'),
+                settings: document.getElementById('nav-settings')
             };
 
-            Object.entries(navBtns).forEach(([key, btn]) => {
+            Object.keys(navBtns).forEach(function(key) {
+                const btn = navBtns[key];
                 if (!btn) return;
                 if (key === mode) {
                     btn.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
@@ -1444,9 +1717,8 @@
                 }
             });
 
-            const partnerName = (window.users && window.users[getPartnerId()])
-                ? window.users[getPartnerId()].name
-                : 'แฟน';
+            const partner = window.users[getPartnerId()];
+            const partnerName = partner ? partner.name : 'แฟน';
             const mobileLabelEl = document.getElementById('mobile-ws-label');
             const mobileIconEl = document.getElementById('mobile-ws-icon');
             if (mobileLabelEl && mobileIconEl) {
@@ -1458,19 +1730,25 @@
                     mobileLabelEl.textContent = `งานของ${partnerName}`;
                     mobileIconEl.className = 'text-pink-500 shrink-0';
                     mobileIconEl.innerHTML = `<i data-lucide="eye" class="w-4 h-4"></i>`;
-                } else {
+                } else if (mode === 'together') {
                     mobileLabelEl.textContent = 'โหมดคู่กัน';
                     mobileIconEl.className = 'text-rose-500 shrink-0';
                     mobileIconEl.innerHTML = `<i data-lucide="heart" class="w-4 h-4 fill-rose-500"></i>`;
+                } else {
+                    mobileLabelEl.textContent = 'ตั้งค่า (Settings)';
+                    mobileIconEl.className = 'text-slate-700 shrink-0';
+                    mobileIconEl.innerHTML = `<i data-lucide="settings" class="w-4 h-4"></i>`;
                 }
             }
 
             const mBtns = {
                 me: document.getElementById('m-nav-me'),
                 partner: document.getElementById('m-nav-partner'),
-                together: document.getElementById('m-nav-together')
+                together: document.getElementById('m-nav-together'),
+                settings: document.getElementById('m-nav-settings')
             };
-            Object.entries(mBtns).forEach(([key, btn]) => {
+            Object.keys(mBtns).forEach(function(key) {
+                const btn = mBtns[key];
                 if (!btn) return;
                 if (key === mode) {
                     btn.className = 'w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-50 text-blue-700 flex items-center gap-2 text-left whitespace-nowrap';
@@ -1481,514 +1759,209 @@
 
             const taskSection = document.getElementById('section-tasks');
             const togetherSection = document.getElementById('section-together');
+            const settingsSection = document.getElementById('section-settings');
             const readonlyBanner = document.getElementById('readonly-banner');
             const addTaskBtn = document.getElementById('add-task-btn-wrapper');
 
-            if (mode === 'together') {
-                if (taskSection) taskSection.classList.add('hidden');
+            if (taskSection) taskSection.classList.add('hidden');
+            if (togetherSection) togetherSection.classList.add('hidden');
+            if (settingsSection) settingsSection.classList.add('hidden');
+            if (readonlyBanner) readonlyBanner.classList.add('hidden');
+
+            if (mode === 'settings') {
+                if (settingsSection) settingsSection.classList.remove('hidden');
+                renderSettingsPage();
+            } else if (mode === 'together') {
                 if (togetherSection) togetherSection.classList.remove('hidden');
-                if (readonlyBanner) readonlyBanner.classList.add('hidden');
                 if (typeof window.renderTogetherMode === 'function') window.renderTogetherMode();
             } else {
                 if (taskSection) taskSection.classList.remove('hidden');
-                if (togetherSection) togetherSection.classList.add('hidden');
 
                 const targetUser = mode === 'me'
                     ? (window.users && window.users[window.currentUser])
-                    : (window.users && window.users[getPartnerId()]);
+                    : (partner || null);
                 const wsTitle = document.getElementById('workspace-title');
                 if (wsTitle && targetUser) {
-                    wsTitle.innerHTML = mode === 'me' 
-                        ? `Dashboard งานของฉัน (${targetUser.name})` 
+                    wsTitle.innerHTML = mode === 'me'
+                        ? `Dashboard งานของฉัน (${targetUser.name})`
                         : `Dashboard ของ${targetUser.name} <span class="text-xs bg-pink-100 text-pink-600 px-2.5 py-1 rounded-full font-medium">Read-Only</span>`;
+                } else if (wsTitle && mode === 'partner') {
+                    wsTitle.innerHTML = `Dashboard ของแฟน <span class="text-xs bg-pink-100 text-pink-600 px-2.5 py-1 rounded-full font-medium">Read-Only</span>`;
                 }
 
                 if (mode === 'partner') {
                     if (readonlyBanner) readonlyBanner.classList.remove('hidden');
                     if (addTaskBtn) addTaskBtn.classList.add('hidden');
                 } else {
-                    if (readonlyBanner) readonlyBanner.classList.add('hidden');
                     if (addTaskBtn) addTaskBtn.classList.remove('hidden');
                 }
 
                 if (typeof window.renderTasks === 'function') window.renderTasks();
                 if (typeof renderCalendar === 'function') renderCalendar();
             }
-            if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                window.lucide.createIcons();
-            }
+            if (window.lucide) window.lucide.createIcons();
         }
 
-        // --- 3. BACKEND POST + JSONP SYNC & LINE NOTIFICATION ENGINE ---
-        function callAppsScriptJsonp(paramsObj, timeoutMs = 6500) {
-            return new Promise((resolve) => {
-                const webhookUrl = getActiveBackendUrl();
-                if (!webhookUrl || !webhookUrl.includes('script.google.com')) {
-                    return resolve(null);
-                }
+        // --- 3. SETTINGS PAGE LOGIC ---
+        function renderSettingsPage() {
+            const me = window.users[window.currentUser] || {};
+            const partnerId = getPartnerId();
+            const partner = partnerId ? (window.users[partnerId] || {}) : {};
 
-                const cbName = 'coupleSyncCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-                const script = document.createElement('script');
-                let done = false;
+            const nameMeEl = document.getElementById('set-name-me');
+            const emailMeEl = document.getElementById('set-email-me');
+            const pwdMeEl = document.getElementById('set-password-me');
+            const avatarMeEl = document.getElementById('set-avatar-preview-me');
 
-                function cleanup() {
-                    if (done) return;
-                    done = true;
-                    clearTimeout(timer);
-                    try { delete window[cbName]; } catch (e) {}
-                    if (script && script.parentNode) script.parentNode.removeChild(script);
-                }
-
-                const timer = setTimeout(() => {
-                    cleanup();
-                    resolve(null);
-                }, timeoutMs);
-
-                window[cbName] = function(resData) {
-                    cleanup();
-                    resolve(resData || { status: 'ok' });
-                };
-
-                script.onerror = function() {
-                    cleanup();
-                    resolve(null);
-                };
-
-                const sep = webhookUrl.includes('?') ? '&' : '?';
-                const params = new URLSearchParams();
-                Object.keys(paramsObj || {}).forEach((k) => {
-                    const v = paramsObj[k];
-                    if (v !== undefined && v !== null && String(v) !== '') {
-                        params.set(k, String(v));
-                    }
-                });
-                params.set('callback', cbName);
-                script.src = `${webhookUrl}${sep}${params.toString()}`;
-                document.body.appendChild(script);
-            });
-        }
-
-        function postJsonToAppsScript(webhookUrl, payloadObj) {
-            if (!webhookUrl || !webhookUrl.includes('script.google.com')) {
-                return Promise.resolve(false);
-            }
-            try {
-                return fetch(webhookUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payloadObj)
-                }).then(() => true).catch(() => false);
-            } catch (err) {
-                return Promise.resolve(false);
-            }
-        }
-
-        function mergeNotesFromBackend(incomingNotes) {
-            if (!Array.isArray(incomingNotes) || incomingNotes.length === 0) return;
-            const map = new Map();
-            window.notes.forEach((n) => {
-                if (n && n.id) map.set(String(n.id), n);
-            });
-            incomingNotes.forEach((n) => {
-                if (n && n.id && n.text) {
-                    map.set(String(n.id), {
-                        id: String(n.id),
-                        sender: n.sender || 'userA',
-                        text: String(n.text),
-                        time: n.time || ''
-                    });
-                }
-            });
-            window.notes = Array.from(map.values()).slice(-100);
-            if (typeof window.saveAllLocalPersistence === 'function') {
-                window.saveAllLocalPersistence();
-            }
-        }
-
-        function applyRemoteSharedState(res) {
-            if (!res || res.status !== 'ok') return false;
-            let changed = false;
-
-            if (res.users && typeof res.users === 'object') {
-                const nextUsers = { ...window.users };
-                ['userA', 'userB'].forEach((uid) => {
-                    if (res.users[uid] && typeof res.users[uid] === 'object') {
-                        const incomingU = res.users[uid];
-                        const localU = nextUsers[uid] || {};
-                        const defaultName = uid === 'userB' ? 'มายด์' : 'นนท์';
-                        const localTs = Number(localU.profileUpdatedAt || 0);
-                        const incomingTs = Number(incomingU.profileUpdatedAt || 0);
-                        const localHasCustomName = Boolean(localU.name && String(localU.name).trim() && String(localU.name).trim() !== defaultName);
-                        const incomingIsDefaultName = !incomingU.name || String(incomingU.name).trim() === defaultName;
-                        const recentlyEditedLocally = localHasCustomName && (Date.now() - localTs < 180000);
-
-                        if (localHasCustomName && (localTs > incomingTs || incomingIsDefaultName || recentlyEditedLocally)) {
-                            nextUsers[uid] = {
-                                ...localU,
-                                id: uid,
-                                short: localU.short || String(localU.name).trim().charAt(0),
-                                avatar: localU.avatar || incomingU.avatar || '',
-                                profileUpdatedAt: localTs || Date.now()
-                            };
-                            return;
-                        }
-
-                        const mergedName = (incomingU.name && String(incomingU.name).trim())
-                            ? String(incomingU.name).trim()
-                            : (localU.name || '');
-                        const mergedUsername = (incomingU.username && String(incomingU.username).trim())
-                            ? String(incomingU.username).trim()
-                            : (localU.username || '');
-                        const mergedShort = (incomingU.short && String(incomingU.short).trim())
-                            ? String(incomingU.short).trim()
-                            : (mergedName ? mergedName.charAt(0) : (localU.short || ''));
-                        nextUsers[uid] = {
-                            ...localU,
-                            ...incomingU,
-                            id: uid,
-                            name: mergedName,
-                            username: mergedUsername,
-                            short: mergedShort,
-                            color: incomingU.color || localU.color || (uid === 'userB' ? 'pink' : 'blue'),
-                            avatar: incomingU.avatar || localU.avatar || '',
-                            profileUpdatedAt: Math.max(localTs, incomingTs)
-                        };
-                    }
-                });
-                window.users = nextUsers;
-                changed = true;
-            }
-
-            if (Array.isArray(res.notes)) {
-                mergeNotesFromBackend(res.notes);
-                changed = true;
-            }
-
-            if (Array.isArray(res.tasks)) {
-                window.tasks = res.tasks;
-                changed = true;
-            }
-
-            if (res.coupleDates && typeof res.coupleDates === 'object') {
-                window.coupleDates = { ...window.coupleDates, ...res.coupleDates };
-                changed = true;
-            }
-
-            if (Array.isArray(res.sharedActivities)) {
-                window.sharedActivities = res.sharedActivities;
-                changed = true;
-            }
-
-            if (Array.isArray(res.photoMemories)) {
-                const mergedPhotos = res.photoMemories.map((rp) => {
-                    const localMatch = (window.photoMemories || []).find((lp) => String(lp.id) === String(rp.id));
-                    return {
-                        ...rp,
-                        url: rp.url || (localMatch ? localMatch.url : '')
-                    };
-                });
-                window.photoMemories = mergedPhotos;
-                changed = true;
-            }
-
-            if (changed && typeof window.saveAllLocalPersistence === 'function') {
-                window.saveAllLocalPersistence();
-            }
-            return changed;
-        }
-
-        function refreshAllViewsFromState() {
-            renderAccountList();
-            if (window.currentUser) {
-                updateHeaderProfileUI();
-                if (activeWorkspace === 'together') {
-                    renderTogetherMode();
+            if (nameMeEl) nameMeEl.value = me.name || '';
+            if (emailMeEl) emailMeEl.value = me.email || window.currentUser || '';
+            if (pwdMeEl) pwdMeEl.value = me.password || '';
+            if (avatarMeEl) {
+                if (me.avatar) {
+                    avatarMeEl.innerHTML = `<img src="${me.avatar}" alt="${me.name}" class="w-full h-full object-cover">`;
                 } else {
-                    switchWorkspace(activeWorkspace);
+                    avatarMeEl.textContent = (me.short || (me.name ? me.name.charAt(0) : 'G')).toUpperCase();
                 }
-                renderNotes();
-                renderCalendar();
-            }
-        }
-
-        async function syncSharedStateFromBackend(showFeedback = false) {
-            const webhookUrl = getActiveBackendUrl();
-            if (!webhookUrl || !webhookUrl.includes('script.google.com')) {
-                if (showFeedback) {
-                    showToast('กรุณาวางลิงก์ Google Apps Script (/exec) ในเมนู "ลิงก์หลังบ้าน & สำรองข้อมูล" ก่อนครับ');
-                }
-                return;
             }
 
-            const res = await callAppsScriptJsonp({ action: 'getNotes' }, 6500);
-            if (res && res.status === 'ok') {
-                applyRemoteSharedState(res);
-                refreshAllViewsFromState();
-                const badge = document.getElementById('cloud-sync-badge');
-                if (badge) {
-                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Synced`;
-                }
-                if (showFeedback) showToast('ซิงค์โปรไฟล์ งาน และแชทล่าสุดเรียบร้อยแล้ว 🥰');
-            } else if (showFeedback) {
-                showToast('ยังไม่สามารถเชื่อมต่อหลังบ้านได้ ลองเช็กลิงก์ /exec อีกครั้งครับ');
+            const partnerHeadingEl = document.getElementById('set-partner-heading');
+            const namePartnerEl = document.getElementById('set-name-partner');
+            const emailPartnerEl = document.getElementById('set-email-partner');
+            const avatarPartnerEl = document.getElementById('set-avatar-preview-partner');
+
+            if (partnerHeadingEl) {
+                partnerHeadingEl.textContent = partner.email ? `เชื่อมต่อกับ ${partner.name} แล้ว` : 'ยังไม่ได้เชื่อมต่อ Gmail ของแฟน';
             }
-        }
-
-        function buildCompactProfileForSync() {
-            const out = {};
-            ['userA', 'userB'].forEach((uid) => {
-                const u = window.users[uid] || {};
-                const defaultName = uid === 'userB' ? 'มายด์' : 'นนท์';
-                const cleanName = (u.name && String(u.name).trim()) ? String(u.name).trim() : defaultName;
-                const cleanUser = (u.username && String(u.username).trim()) ? String(u.username).trim() : (uid === 'userB' ? '@mind_design' : '@non_dev');
-                const safeAvatar = (u.avatar && String(u.avatar).startsWith('data:image/') && String(u.avatar).length < 18000)
-                    ? u.avatar
-                    : ((u.avatar && !String(u.avatar).startsWith('data:')) ? u.avatar : '');
-                out[uid] = {
-                    id: u.id || uid,
-                    name: cleanName,
-                    username: cleanUser,
-                    short: u.short || cleanName.charAt(0),
-                    color: u.color || (uid === 'userB' ? 'pink' : 'blue'),
-                    avatar: safeAvatar,
-                    profileUpdatedAt: Number(u.profileUpdatedAt || (cleanName !== defaultName ? Date.now() : 0))
-                };
-            });
-            return out;
-        }
-
-        function encodeShareHashPayload() {
-            try {
-                const lite = {
-                    u: buildCompactProfileForSync(),
-                    t: (window.tasks || []).slice(-60),
-                    n: (window.notes || []).slice(-40),
-                    d: window.coupleDates || null,
-                    w: getActiveBackendUrl() || ''
-                };
-                const jsonStr = JSON.stringify(lite);
-                if (jsonStr.length > 14000) return;
-                const bytes = new TextEncoder().encode(jsonStr);
-                let bin = '';
-                for (let i = 0; i < bytes.length; i++) {
-                    bin += String.fromCharCode(bytes[i]);
+            if (namePartnerEl) namePartnerEl.value = partner.name || '';
+            if (emailPartnerEl) emailPartnerEl.value = partner.email || '';
+            if (avatarPartnerEl) {
+                if (partner.avatar) {
+                    avatarPartnerEl.innerHTML = `<img src="${partner.avatar}" alt="${partner.name}" class="w-full h-full object-cover">`;
+                } else {
+                    avatarPartnerEl.textContent = (partner.short || (partner.name ? partner.name.charAt(0) : '♥')).toUpperCase();
                 }
-                const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-                history.replaceState(null, '', '#cs=' + b64);
-            } catch (e) {}
-        }
-
-        function decodeShareHashPayload() {
-            try {
-                const h = window.location.hash || '';
-                if (!h.startsWith('#cs=')) return false;
-                const b64Raw = h.slice(4).replace(/-/g, '+').replace(/_/g, '/');
-                const pad = b64Raw.length % 4 ? '='.repeat(4 - (b64Raw.length % 4)) : '';
-                const bin = atob(b64Raw + pad);
-                const bytes = new Uint8Array(bin.length);
-                for (let i = 0; i < bin.length; i++) {
-                    bytes[i] = bin.charCodeAt(i);
-                }
-                const jsonStr = new TextDecoder().decode(bytes);
-                const parsed = JSON.parse(jsonStr);
-                if (!parsed || typeof parsed !== 'object') return false;
-
-                if (parsed.w && !getActiveBackendUrl()) {
-                    window.notifyConfig.webhookUrl = String(parsed.w).trim();
-                }
-                if (parsed.u && typeof parsed.u === 'object') {
-                    ['userA', 'userB'].forEach((uid) => {
-                        if (parsed.u[uid]) {
-                            window.users[uid] = {
-                                ...window.users[uid],
-                                ...parsed.u[uid],
-                                avatar: parsed.u[uid].avatar || window.users[uid].avatar || ''
-                            };
-                        }
-                    });
-                }
-                if (Array.isArray(parsed.t) && parsed.t.length > 0) {
-                    window.tasks = parsed.t;
-                }
-                if (Array.isArray(parsed.n) && parsed.n.length > 0) {
-                    mergeNotesFromBackend(parsed.n);
-                }
-                if (parsed.d && typeof parsed.d === 'object') {
-                    window.coupleDates = { ...window.coupleDates, ...parsed.d };
-                }
-                if (typeof window.saveAllLocalPersistence === 'function') {
-                    window.saveAllLocalPersistence();
-                }
-                return true;
-            } catch (e) {
-                return false;
             }
+
+            const annivEl = document.getElementById('set-date-anniversary');
+            const bdayAEl = document.getElementById('set-date-bdayA');
+            const bdayBEl = document.getElementById('set-date-bdayB');
+            const lblA = document.getElementById('set-label-bdayA');
+            const lblB = document.getElementById('set-label-bdayB');
+
+            if (annivEl) annivEl.value = window.coupleDates?.anniversary || '2024-02-14';
+            if (bdayAEl) bdayAEl.value = window.coupleDates?.bdayA || '1998-05-15';
+            if (bdayBEl) bdayBEl.value = window.coupleDates?.bdayB || '1999-10-22';
+            if (lblA) lblA.textContent = `วันเกิด${me.name || 'ของฉัน'}`;
+            if (lblB) lblB.textContent = `วันเกิด${partner.name || 'ของแฟน'}`;
+
+            const enEl = document.getElementById('set-notify-enabled');
+            if (enEl) enEl.checked = !!window.notifyConfig?.enabled;
+
+            const actListEl = document.getElementById('settings-activities-list');
+            if (actListEl) {
+                actListEl.innerHTML = (window.sharedActivities || []).length === 0
+                    ? `<p class="text-xs text-slate-400 py-2">ยังไม่มีรายการกิจกรรม</p>`
+                    : window.sharedActivities.map(function(act) {
+                        return `
+                        <div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70 text-xs">
+                            <span class="truncate ${act.done ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${act.title}</span>
+                            <button type="button" onclick="deleteSharedActivity('${act.id}'); renderSettingsPage();" class="text-slate-400 hover:text-rose-600 shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>`;
+                    }).join('');
+            }
+
+            const photoCountEl = document.getElementById('settings-photos-count');
+            const photoListEl = document.getElementById('settings-photos-list');
+            if (photoCountEl) photoCountEl.textContent = (window.photoMemories || []).length;
+            if (photoListEl) {
+                photoListEl.innerHTML = (window.photoMemories || []).length === 0
+                    ? `<p class="text-xs text-slate-400 py-2">ยังไม่มีรูปความทรงจำ</p>`
+                    : window.photoMemories.map(function(p) {
+                        return `
+                        <div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70 text-xs">
+                            <span class="truncate text-slate-700 font-medium">${p.caption} (${formatThaiDate(p.date)})</span>
+                            <button type="button" onclick="deletePhoto('${p.id}'); renderSettingsPage();" class="text-slate-400 hover:text-rose-600 shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>`;
+                    }).join('');
+            }
+
+            if (window.lucide) lucide.createIcons();
         }
 
-        window.syncSharedStateToAppsScriptBackend = async function() {
-            encodeShareHashPayload();
-            const webhookUrl = getActiveBackendUrl();
-            if (!webhookUrl || !webhookUrl.includes('script.google.com')) return;
-
-            const compactTasks = window.tasks.slice(-120).map(t => ({
-                id: t.id,
-                owner: t.owner,
-                title: t.title,
-                category: t.category,
-                priority: t.priority,
-                status: t.status,
-                dueDate: t.dueDate
-            }));
-
-            const payloadObj = {
-                users: buildCompactProfileForSync(),
-                tasks: compactTasks,
-                coupleDates: window.coupleDates,
-                sharedActivities: window.sharedActivities.slice(-60),
-                photoMemories: window.photoMemories.slice(-12).map(p => ({
-                    id: p.id,
-                    caption: p.caption,
-                    date: p.date,
-                    url: (p.url && !String(p.url).startsWith('data:')) ? p.url : ''
-                }))
+        async function handleSettingsAvatarUpload(e, target) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const uid = target === 'me' ? window.currentUser : getPartnerId();
+            if (!uid || !window.users[uid]) return;
+            const compressed = await compressImageToDataUrl(file, 160, 0.72);
+            if (!compressed) return;
+            window.users[uid] = {
+                ...window.users[uid],
+                avatar: compressed,
+                profileUpdatedAt: Date.now()
             };
-
-            await postJsonToAppsScript(webhookUrl, {
-                action: 'saveState',
-                ...payloadObj
-            });
-
-            const stateJsonStr = JSON.stringify({
-                users: payloadObj.users,
-                coupleDates: payloadObj.coupleDates,
-                sharedActivities: payloadObj.sharedActivities
-            });
-            if (stateJsonStr.length < 3500) {
-                await callAppsScriptJsonp({
-                    action: 'saveState',
-                    stateJson: stateJsonStr
-                }, 7000);
-            }
-        };
-
-        window.syncTasksToAppsScriptBackend = async function() {
-            const webhookUrl = getActiveBackendUrl();
-            if (!webhookUrl || !webhookUrl.includes('script.google.com')) return;
-            const compact = window.tasks.slice(-120).map(t => ({
-                id: t.id,
-                owner: t.owner,
-                title: t.title,
-                category: t.category,
-                priority: t.priority,
-                status: t.status,
-                dueDate: t.dueDate
-            }));
-            const jsonStr = JSON.stringify(compact);
-            if (jsonStr.length < 3600) {
-                await callAppsScriptJsonp({
-                    action: 'saveTasks',
-                    tasksJson: jsonStr
-                }, 6000);
-            }
-        };
-
-        function openNotifyModal() {
-            document.getElementById('notify-webhook-url').value = getActiveBackendUrl();
-            document.getElementById('notify-enabled').checked = !!window.notifyConfig.enabled;
-            document.getElementById('notify-modal').classList.remove('hidden');
+            renderSettingsPage();
+            updateHeaderProfileUI();
+            renderAccountList();
+            window.syncToCloud();
+            showToast(`อัปเดตรูปโปรไฟล์ของ ${window.users[uid]?.name || uid} แล้ว! 📸`);
         }
 
-        function closeNotifyModal() {
-            document.getElementById('notify-modal').classList.add('hidden');
-        }
+        function saveAllSettingsFromPage() {
+            const nowTs = Date.now();
+            const meKey = window.currentUser;
+            if (meKey && window.users[meKey]) {
+                const cur = window.users[meKey];
+                const newName = (document.getElementById('set-name-me')?.value || '').trim() || cur.name;
+                const newPwd = (document.getElementById('set-password-me')?.value || '').trim();
+                window.users[meKey] = {
+                    ...cur,
+                    name: newName,
+                    password: newPwd,
+                    short: newName.charAt(0).toUpperCase(),
+                    profileUpdatedAt: nowTs
+                };
+            }
 
-        function handleSaveNotifySettings(e) {
-            e.preventDefault();
+            const partnerEmailInput = normalizeEmailKey(document.getElementById('set-email-partner')?.value || '');
+            const partnerNameInput = (document.getElementById('set-name-partner')?.value || '').trim();
+            if (partnerEmailInput && partnerEmailInput.indexOf('@') !== -1 && partnerEmailInput !== meKey) {
+                const existingPartner = window.users[partnerEmailInput] || {};
+                const pName = partnerNameInput || existingPartner.name || partnerEmailInput.split('@')[0];
+                window.users[partnerEmailInput] = {
+                    ...existingPartner,
+                    id: partnerEmailInput,
+                    email: partnerEmailInput,
+                    username: partnerEmailInput,
+                    name: pName,
+                    short: pName.charAt(0).toUpperCase(),
+                    color: existingPartner.color || 'pink',
+                    profileUpdatedAt: nowTs
+                };
+            }
+
+            const annivVal = document.getElementById('set-date-anniversary')?.value;
+            const bdayAVal = document.getElementById('set-date-bdayA')?.value;
+            const bdayBVal = document.getElementById('set-date-bdayB')?.value;
+            if (annivVal) window.coupleDates.anniversary = annivVal;
+            if (bdayAVal) window.coupleDates.bdayA = bdayAVal;
+            if (bdayBVal) window.coupleDates.bdayB = bdayBVal;
+
+            const enVal = !!document.getElementById('set-notify-enabled')?.checked;
             window.notifyConfig = {
                 ...window.notifyConfig,
                 provider: 'line',
-                webhookUrl: document.getElementById('notify-webhook-url').value.trim(),
-                enabled: document.getElementById('notify-enabled').checked
+                enabled: enVal
             };
+
             window.syncToCloud();
-            closeNotifyModal();
-            syncSharedStateFromBackend(false);
-            showToast('บันทึกลิงก์หลังบ้านเรียบร้อยแล้ว');
+            updateHeaderProfileUI();
+            renderAccountList();
+            renderSettingsPage();
+            showToast('บันทึกการตั้งค่าทั้งหมดเรียบร้อยแล้ว! ✨');
         }
 
-        async function sendBotNotification(messageText, forceSend = false) {
-            const cfg = window.notifyConfig;
-            if (!cfg.enabled && !forceSend) return;
-
-            const webhookUrl = getActiveBackendUrl();
-            const plainText = String(messageText || '').replace(/<[^>]*>/g, '');
-
-            if (!webhookUrl) {
-                if (forceSend) {
-                    showToast('กรุณาวางลิงก์ Google Apps Script (/exec) ในเมนู "ลิงก์หลังบ้าน & สำรองข้อมูล" ก่อนครับ');
-                }
-                return;
-            }
-
-            try {
-                if (webhookUrl.includes('script.google.com')) {
-                    const resData = await callAppsScriptJsonp({
-                        action: 'notify',
-                        message: plainText
-                    }, 6500);
-                    if (forceSend) {
-                        if (resData && resData.status === 'ok' && resData.lineHttpCode === 200) {
-                            showToast('ส่งข้อความเข้า LINE สำเร็จ! 🎉');
-                        } else if (resData && resData.status === 'error') {
-                            showToast(`Apps Script แจ้งเตือน: ${resData.detail || 'ตรวจสอบ Token/Target ID'}`);
-                        } else {
-                            showToast('ส่งคำขอถึง Google Apps Script แล้ว! ลองเช็กข้อความใน LINE ครับ');
-                        }
-                    }
-                } else {
-                    const resp = await fetch(webhookUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ platform: 'line', message: plainText })
-                    });
-                    if (forceSend) {
-                        if (resp.ok) showToast('ส่งข้อมูลไปยัง LINE Webhook สำเร็จ! 🎉');
-                        else showToast(`Webhook ตอบกลับรหัส ${resp.status} กรุณาตรวจสอบ URL`);
-                    }
-                }
-            } catch (err) {
-                console.warn('Bot webhook error:', err);
-                if (forceSend) showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ Webhook กรุณาตรวจสอบ URL ครับ');
-            }
-        }
-
-        function sendQuickLinePing() {
-            const me = window.users[window.currentUser] || { name: 'คู่รัก' };
-            const now = new Date();
-            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-            sendBotNotification(`💬✨ ทักทายจาก ${me.name} (${timeStr}) ค่า/ครับ 💕\nขอให้วันนี้เป็นวันที่น่ารักและสดใสสำหรับเราสองคนนะคะ/นะครับ 🥰🌷`, true);
-        }
-
-        async function sendTaskSummaryToLine() {
-            const total = window.tasks.length;
-            const completed = window.tasks.filter(t => t.status === 'completed').length;
-            const inProgress = Math.max(0, total - completed);
-            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-            const me = window.users[window.currentUser] || { name: 'คู่รัก' };
-
-            const summaryText =
-                `📋✨ สรุปงานน่ารักๆ ของคู่รัก (ส่งโดย ${me.name}) ✨📋\n` +
-                `📌 งานทั้งหมด: ${total} งาน\n` +
-                `⏳ กำลังทำ: ${inProgress} งาน\n` +
-                `💖 เสร็จแล้ว: ${completed} งาน (${percent}%)\n` +
-                `เก่งมากเลยนะคะ/นะครับ ค่อยๆ ทำไปด้วยกันน้า 🥰🌷`;
-
-            sendBotNotification(summaryText, true);
-        }
-
-        function testBotNotification() {
-            window.notifyConfig.webhookUrl = document.getElementById('notify-webhook-url').value.trim();
+        function testBotNotificationFromSettings() {
             if (typeof window.saveAllLocalPersistence === 'function') window.saveAllLocalPersistence();
             const me = window.users[window.currentUser] || { name: 'คู่รัก' };
             sendBotNotification(`🔔✨ ทดสอบการแจ้งเตือนจาก CoupleSync โดย ${me.name} สำเร็จแล้วค่า/ครับ ❤️`, true);
@@ -2040,7 +2013,343 @@
             reader.readAsText(file);
         }
 
-        // --- 4. TASK RENDERING (STATS, TASK LIST & KANBAN BOARD) ---
+        // --- 4. BACKEND SYNC & LINE ENGINE ---
+        function callAppsScriptJsonp(paramsObj, timeoutMs = 6500) {
+            return new Promise(function(resolve) {
+                const webhookUrl = getActiveBackendUrl();
+                if (!webhookUrl || webhookUrl.indexOf('script.google.com') === -1) {
+                    return resolve(null);
+                }
+
+                const cbName = 'coupleSyncCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                let done = false;
+
+                function cleanup() {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    try { delete window[cbName]; } catch (e) {}
+                    if (script && script.parentNode) script.parentNode.removeChild(script);
+                }
+
+                const timer = setTimeout(function() {
+                    cleanup();
+                    resolve(null);
+                }, timeoutMs);
+
+                window[cbName] = function(resData) {
+                    cleanup();
+                    resolve(resData || { status: 'ok' });
+                };
+
+                script.onerror = function() {
+                    cleanup();
+                    resolve(null);
+                };
+
+                const sep = webhookUrl.indexOf('?') !== -1 ? '&' : '?';
+                const params = new URLSearchParams();
+                Object.keys(paramsObj || {}).forEach(function(k) {
+                    const v = paramsObj[k];
+                    if (v !== undefined && v !== null && String(v) !== '') {
+                        params.set(k, String(v));
+                    }
+                });
+                params.set('callback', cbName);
+                script.src = `${webhookUrl}${sep}${params.toString()}`;
+                document.body.appendChild(script);
+            });
+        }
+
+        function postJsonToAppsScript(webhookUrl, payloadObj) {
+            if (!webhookUrl || webhookUrl.indexOf('script.google.com') === -1) {
+                return Promise.resolve(false);
+            }
+            try {
+                return fetch(webhookUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payloadObj)
+                }).then(function() { return true; }).catch(function() { return false; });
+            } catch (err) {
+                return Promise.resolve(false);
+            }
+        }
+
+        function mergeNotesFromBackend(incomingNotes) {
+            if (!Array.isArray(incomingNotes) || incomingNotes.length === 0) return;
+            const map = new Map();
+            window.notes.forEach(function(n) {
+                if (n && n.id) map.set(String(n.id), n);
+            });
+            incomingNotes.forEach(function(n) {
+                if (n && n.id && n.text) {
+                    map.set(String(n.id), {
+                        id: String(n.id),
+                        sender: n.sender || '',
+                        text: String(n.text),
+                        time: n.time || ''
+                    });
+                }
+            });
+            window.notes = Array.from(map.values()).slice(-100);
+            if (typeof window.saveAllLocalPersistence === 'function') {
+                window.saveAllLocalPersistence();
+            }
+        }
+
+        function applyRemoteSharedState(res) {
+            if (!res || res.status !== 'ok') return false;
+            let changed = false;
+
+            if (res.users && typeof res.users === 'object') {
+                const nextUsers = { ...(window.users || {}) };
+                Object.keys(res.users).forEach(function(rawKey) {
+                    const incomingU = res.users[rawKey];
+                    if (!incomingU || typeof incomingU !== 'object') return;
+                    const cleanKey = normalizeEmailKey(incomingU.email || rawKey);
+                    if (!cleanKey) return;
+
+                    const localU = nextUsers[cleanKey] || {};
+                    const localTs = Number(localU.profileUpdatedAt || 0);
+                    const incomingTs = Number(incomingU.profileUpdatedAt || 0);
+                    const recentlyEditedLocally = localTs > 0 && (Date.now() - localTs < 180000);
+                    const mergedAvatar = incomingU.avatar || localU.avatar || '';
+
+                    if (recentlyEditedLocally && localTs > incomingTs && localU.name) {
+                        nextUsers[cleanKey] = {
+                            ...localU,
+                            id: cleanKey,
+                            email: cleanKey,
+                            username: cleanKey,
+                            short: localU.short || String(localU.name).trim().charAt(0).toUpperCase(),
+                            avatar: mergedAvatar,
+                            profileUpdatedAt: localTs
+                        };
+                        return;
+                    }
+
+                    const mergedName = (incomingU.name && String(incomingU.name).trim())
+                        ? String(incomingU.name).trim()
+                        : (localU.name || cleanKey.split('@')[0]);
+                    const mergedShort = (incomingU.short && String(incomingU.short).trim())
+                        ? String(incomingU.short).trim().toUpperCase()
+                        : (mergedName ? mergedName.charAt(0).toUpperCase() : 'G');
+
+                    nextUsers[cleanKey] = {
+                        ...localU,
+                        ...incomingU,
+                        id: cleanKey,
+                        email: cleanKey,
+                        username: cleanKey,
+                        name: mergedName,
+                        short: mergedShort,
+                        color: incomingU.color || localU.color || (Object.keys(nextUsers).length > 0 ? 'pink' : 'blue'),
+                        avatar: mergedAvatar,
+                        profileUpdatedAt: Math.max(localTs, incomingTs)
+                    };
+                });
+                window.users = nextUsers;
+                changed = true;
+            }
+
+            if (Array.isArray(res.notes)) {
+                mergeNotesFromBackend(res.notes);
+                changed = true;
+            }
+
+            if (Array.isArray(res.tasks)) {
+                window.tasks = res.tasks;
+                changed = true;
+            }
+
+            if (res.coupleDates && typeof res.coupleDates === 'object') {
+                window.coupleDates = { ...window.coupleDates, ...res.coupleDates };
+                changed = true;
+            }
+
+            if (Array.isArray(res.sharedActivities)) {
+                window.sharedActivities = res.sharedActivities;
+                changed = true;
+            }
+
+            if (Array.isArray(res.photoMemories)) {
+                const mergedPhotos = res.photoMemories.map(function(rp) {
+                    const localMatch = (window.photoMemories || []).find(function(lp) {
+                        return String(lp.id) === String(rp.id);
+                    });
+                    return {
+                        ...rp,
+                        url: rp.url || (localMatch ? localMatch.url : '')
+                    };
+                });
+                window.photoMemories = mergedPhotos;
+                changed = true;
+            }
+
+            if (changed && typeof window.saveAllLocalPersistence === 'function') {
+                window.saveAllLocalPersistence();
+            }
+            return changed;
+        }
+
+        function refreshAllViewsFromState() {
+            renderAccountList();
+            if (window.currentUser) {
+                updateHeaderProfileUI();
+                if (activeWorkspace === 'settings') {
+                    renderSettingsPage();
+                } else if (activeWorkspace === 'together') {
+                    renderTogetherMode();
+                } else {
+                    switchWorkspace(activeWorkspace);
+                }
+                renderNotes();
+                renderCalendar();
+            }
+        }
+
+        async function syncSharedStateFromBackend(showFeedback = false) {
+            const webhookUrl = getActiveBackendUrl();
+            if (!webhookUrl || webhookUrl.indexOf('script.google.com') === -1) {
+                if (showFeedback) {
+                    showToast('กรุณาตั้งค่าลิงก์ Google Apps Script (/exec) ในโค้ดส่วนหลังบ้านก่อนครับ');
+                }
+                return;
+            }
+            if (isSyncingFromBackend && !showFeedback) return;
+            isSyncingFromBackend = true;
+
+            try {
+                const res = await callAppsScriptJsonp({ action: 'getNotes' }, 6500);
+                if (res && res.status === 'ok') {
+                    applyRemoteSharedState(res);
+                    refreshAllViewsFromState();
+                    const badge = document.getElementById('cloud-sync-badge');
+                    if (badge) {
+                        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Synced`;
+                    }
+                    if (showFeedback) showToast('ซิงค์โปรไฟล์ งาน และแชทล่าสุดเรียบร้อยแล้ว 🥰');
+                } else if (showFeedback) {
+                    showToast('ยังไม่สามารถเชื่อมต่อหลังบ้านได้ ลองเช็กลิงก์ /exec อีกครั้งครับ');
+                }
+            } finally {
+                isSyncingFromBackend = false;
+            }
+        }
+
+        function buildCompactProfileForSync() {
+            const out = {};
+            getAllAccountKeys().forEach(function(uid) {
+                const u = window.users[uid] || {};
+                const cleanEmail = normalizeEmailKey(u.email || uid);
+                if (!cleanEmail) return;
+                const cleanName = (u.name && String(u.name).trim()) ? String(u.name).trim() : cleanEmail.split('@')[0];
+                const safeAvatar = (u.avatar && String(u.avatar).indexOf('data:image/') === 0 && String(u.avatar).length < 28000)
+                    ? u.avatar
+                    : ((u.avatar && String(u.avatar).indexOf('data:') !== 0) ? u.avatar : '');
+                out[cleanEmail] = {
+                    id: cleanEmail,
+                    email: cleanEmail,
+                    username: cleanEmail,
+                    name: cleanName,
+                    short: (u.short || cleanName.charAt(0)).toUpperCase(),
+                    color: u.color || 'blue',
+                    avatar: safeAvatar,
+                    profileUpdatedAt: Number(u.profileUpdatedAt || Date.now())
+                };
+            });
+            return out;
+        }
+
+        window.syncSharedStateToAppsScriptBackend = async function() {
+            const webhookUrl = getActiveBackendUrl();
+            if (!webhookUrl || webhookUrl.indexOf('script.google.com') === -1) return;
+
+            const compactTasks = (window.tasks || []).slice(-120).map(function(t) {
+                return {
+                    id: t.id,
+                    owner: t.owner,
+                    title: t.title,
+                    category: t.category,
+                    priority: t.priority,
+                    status: t.status,
+                    dueDate: t.dueDate
+                };
+            });
+
+            const payloadObj = {
+                users: buildCompactProfileForSync(),
+                tasks: compactTasks,
+                coupleDates: window.coupleDates,
+                sharedActivities: (window.sharedActivities || []).slice(-60),
+                photoMemories: (window.photoMemories || []).slice(-12).map(function(p) {
+                    return {
+                        id: p.id,
+                        caption: p.caption,
+                        date: p.date,
+                        url: (p.url && String(p.url).indexOf('data:') !== 0) ? p.url : ''
+                    };
+                })
+            };
+
+            await postJsonToAppsScript(webhookUrl, {
+                action: 'saveState',
+                ...payloadObj
+            });
+        };
+
+        function sendBotNotification(messageText, forceSend = false) {
+            const cfg = window.notifyConfig || {};
+            if (!cfg.enabled && !forceSend) return;
+            const webhookUrl = getActiveBackendUrl();
+            const plainText = String(messageText || '').replace(/<[^>]*>/g, '');
+            if (!webhookUrl) {
+                if (forceSend) {
+                    showToast('ยังไม่ได้ตั้งค่าลิงก์ Google Apps Script (/exec) ในโค้ดส่วนหลังบ้านครับ');
+                }
+                return;
+            }
+            if (webhookUrl.indexOf('script.google.com') !== -1) {
+                callAppsScriptJsonp({ action: 'notify', message: plainText }, 6500).then(function(resData) {
+                    if (forceSend) {
+                        if (resData && resData.status === 'ok' && resData.lineHttpCode === 200) {
+                            showToast('ส่งข้อความเข้า LINE สำเร็จ! 🎉');
+                        } else if (resData && resData.status === 'error') {
+                            showToast(`Apps Script แจ้งเตือน: ${resData.detail || 'ตรวจสอบ Token/Target ID'}`);
+                        } else {
+                            showToast('ส่งคำขอถึง Google Apps Script แล้ว! ลองเช็กข้อความใน LINE ครับ');
+                        }
+                    }
+                });
+            }
+        }
+
+        function sendQuickLinePing() {
+            const me = window.users[window.currentUser] || { name: 'คู่รัก' };
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            sendBotNotification(`💬✨ ทักทายจาก ${me.name} (${timeStr}) ค่า/ครับ 💕\nขอให้วันนี้เป็นวันที่น่ารักและสดใสสำหรับเราสองคนนะคะ/นะครับ 🥰🌷`, true);
+        }
+
+        function sendTaskSummaryToLine() {
+            const total = (window.tasks || []).length;
+            const completed = (window.tasks || []).filter(function(t) { return t.status === 'completed'; }).length;
+            const inProgress = Math.max(0, total - completed);
+            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+            const me = window.users[window.currentUser] || { name: 'คู่รัก' };
+            const summaryText =
+                `📋✨ สรุปงานน่ารักๆ ของคู่รัก (ส่งโดย ${me.name}) ✨📋\n` +
+                `📌 งานทั้งหมด: ${total} งาน\n` +
+                `⏳ กำลังทำ: ${inProgress} งาน\n` +
+                `💖 เสร็จแล้ว: ${completed} งาน (${percent}%)\n` +
+                `เก่งมากเลยนะคะ/นะครับ ค่อยๆ ทำไปด้วยกันน้า 🥰🌷`;
+            sendBotNotification(summaryText, true);
+        }
+
+        // --- 5. TASK RENDERING ---
         function getTargetOwnerId() {
             return activeWorkspace === 'me' ? window.currentUser : getPartnerId();
         }
@@ -2050,15 +2359,14 @@
             const isReadOnly = activeWorkspace === 'partner';
             const categoryFilter = document.getElementById('filter-category').value;
 
-            let userTasks = window.tasks.filter(t => t.owner === ownerId);
+            let userTasks = ownerId ? (window.tasks || []).filter(function(t) { return t.owner === ownerId; }) : [];
             if (categoryFilter !== 'ALL') {
-                userTasks = userTasks.filter(t => t.category === categoryFilter);
+                userTasks = userTasks.filter(function(t) { return t.category === categoryFilter; });
             }
 
-            // 1. Update KPI Cards
-            const allOwnerTasks = window.tasks.filter(t => t.owner === ownerId);
+            const allOwnerTasks = ownerId ? (window.tasks || []).filter(function(t) { return t.owner === ownerId; }) : [];
             const totalCount = allOwnerTasks.length;
-            const completedCount = allOwnerTasks.filter(t => t.status === 'completed').length;
+            const completedCount = allOwnerTasks.filter(function(t) { return t.status === 'completed'; }).length;
             const pendingCount = totalCount - completedCount;
             const percent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
@@ -2067,15 +2375,14 @@
             document.getElementById('stat-completed').textContent = completedCount;
             document.getElementById('stat-percent').textContent = `สำเร็จ ${percent}%`;
 
-            // 2. Render Task List Table (TOP)
             const tbody = document.getElementById('task-list-tbody');
             tbody.innerHTML = '';
 
             if (userTasks.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">ยังไม่มีรายการงานในหมวดหมู่นี้</td></tr>`;
             } else {
-                userTasks.forEach((task, idx) => {
-                    const meta = statusMeta[task.status];
+                userTasks.forEach(function(task, idx) {
+                    const meta = statusMeta[task.status] || statusMeta.todo;
                     const priorityBadge = task.priority === 'สูง' ? 'bg-rose-100 text-rose-700' :
                                           task.priority === 'ปานกลาง' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600';
 
@@ -2109,18 +2416,17 @@
                 });
             }
 
-            // 3. Render Kanban Columns (BOTTOM)
             const statuses = ['todo', 'prog30', 'prog50', 'prog80', 'completed'];
-            statuses.forEach(st => {
+            statuses.forEach(function(st) {
                 const colEl = document.getElementById(`col-${st}`);
                 const countEl = document.getElementById(`count-${st}`);
                 colEl.innerHTML = '';
 
-                const colTasks = userTasks.filter(t => t.status === st);
+                const colTasks = userTasks.filter(function(t) { return t.status === st; });
                 countEl.textContent = colTasks.length;
 
-                colTasks.forEach(task => {
-                    const meta = statusMeta[task.status];
+                colTasks.forEach(function(task) {
+                    const meta = statusMeta[task.status] || statusMeta.todo;
                     const priorityColor = task.priority === 'สูง' ? 'bg-rose-100 text-rose-700' :
                                           task.priority === 'ปานกลาง' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600';
 
@@ -2157,30 +2463,30 @@
             });
 
             renderCalendar();
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         };
 
-        // --- 5. ROBUST DRAG & DROP (DESKTOP MOUSE + MOBILE TOUCH) ---
+        // --- 6. DRAG & DROP ---
         let draggedTaskId = null;
         let touchClone = null;
 
         function attachDragAndTouchEvents(card, taskId) {
-            card.addEventListener('dragstart', (e) => {
+            card.addEventListener('dragstart', function(e) {
                 draggedTaskId = taskId;
                 card.classList.add('dragging');
                 e.dataTransfer.effectAllowed = 'move';
                 e.dataTransfer.setData('text/plain', taskId);
             });
 
-            card.addEventListener('dragend', () => {
+            card.addEventListener('dragend', function() {
                 card.classList.remove('dragging');
                 draggedTaskId = null;
-                document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+                document.querySelectorAll('.kanban-col').forEach(function(c) { c.classList.remove('drag-over'); });
             });
 
             let startX = 0, startY = 0, isDraggingTouch = false;
 
-            card.addEventListener('touchstart', (e) => {
+            card.addEventListener('touchstart', function(e) {
                 if (e.target.closest('button')) return;
                 const touch = e.touches[0];
                 startX = touch.clientX;
@@ -2188,7 +2494,7 @@
                 isDraggingTouch = false;
             }, { passive: true });
 
-            card.addEventListener('touchmove', (e) => {
+            card.addEventListener('touchmove', function(e) {
                 if (e.target.closest('button')) return;
                 const touch = e.touches[0];
                 const dx = Math.abs(touch.clientX - startX);
@@ -2214,13 +2520,13 @@
                     const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
                     touchClone.style.display = 'block';
 
-                    document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+                    document.querySelectorAll('.kanban-col').forEach(function(c) { c.classList.remove('drag-over'); });
                     const targetCol = elemBelow?.closest('.kanban-col');
                     if (targetCol) targetCol.classList.add('drag-over');
                 }
             }, { passive: false });
 
-            card.addEventListener('touchend', (e) => {
+            card.addEventListener('touchend', function(e) {
                 if (!isDraggingTouch) return;
                 isDraggingTouch = false;
                 card.classList.remove('dragging');
@@ -2233,7 +2539,7 @@
                 const touch = e.changedTouches[0];
                 const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
                 const targetCol = elemBelow?.closest('.kanban-col');
-                document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+                document.querySelectorAll('.kanban-col').forEach(function(c) { c.classList.remove('drag-over'); });
 
                 if (targetCol && targetCol.dataset.status) {
                     moveTaskToStatus(draggedTaskId, targetCol.dataset.status);
@@ -2243,16 +2549,16 @@
         }
 
         function setupKanbanDropZones() {
-            document.querySelectorAll('.kanban-col').forEach(col => {
-                col.addEventListener('dragover', (e) => {
+            document.querySelectorAll('.kanban-col').forEach(function(col) {
+                col.addEventListener('dragover', function(e) {
                     e.preventDefault();
                     if (activeWorkspace === 'partner') return;
                     col.classList.add('drag-over');
                 });
-                col.addEventListener('dragleave', () => {
+                col.addEventListener('dragleave', function() {
                     col.classList.remove('drag-over');
                 });
-                col.addEventListener('drop', (e) => {
+                col.addEventListener('drop', function(e) {
                     e.preventDefault();
                     col.classList.remove('drag-over');
                     const id = e.dataTransfer.getData('text/plain') || draggedTaskId;
@@ -2263,7 +2569,7 @@
 
         function moveTaskToStatus(taskId, newStatus) {
             if (!taskId || !newStatus || activeWorkspace === 'partner') return;
-            const task = window.tasks.find(t => t.id === taskId);
+            const task = window.tasks.find(function(t) { return t.id === taskId; });
             if (!task || task.status === newStatus) return;
 
             const prevStatus = task.status;
@@ -2281,7 +2587,7 @@
             }
         }
 
-        // --- 6. TASK CRUD MODAL ---
+        // --- 7. TASK CRUD MODAL ---
         function openTaskModal() {
             document.getElementById('task-modal-title').textContent = 'เพิ่มงานใหม่';
             document.getElementById('task-id').value = '';
@@ -2298,7 +2604,7 @@
         }
 
         function editTask(id) {
-            const task = window.tasks.find(t => t.id === id);
+            const task = window.tasks.find(function(t) { return t.id === id; });
             if (!task) return;
             document.getElementById('task-modal-title').textContent = 'แก้ไขรายละเอียดงาน';
             document.getElementById('task-id').value = task.id;
@@ -2321,7 +2627,7 @@
             const actorName = window.users[window.currentUser]?.name || 'คู่รัก';
 
             if (id) {
-                const idx = window.tasks.findIndex(t => t.id === id);
+                const idx = window.tasks.findIndex(function(t) { return t.id === id; });
                 if (idx !== -1) {
                     const wasCompleted = window.tasks[idx].status === 'completed';
                     window.tasks[idx] = { ...window.tasks[idx], title, category, priority, status, dueDate };
@@ -2354,18 +2660,17 @@
         }
 
         function deleteTask(id) {
-            window.tasks = window.tasks.filter(t => t.id !== id);
+            window.tasks = window.tasks.filter(function(t) { return t.id !== id; });
             window.syncToCloud();
             renderTasks();
             showToast('ลบรายการงานแล้ว');
         }
 
-        // --- 7. COMPACT TASK CALENDAR ---
+        // --- 8. CALENDAR & CHAT ---
         function renderCalendar() {
             const year = currentCalendarDate.getFullYear();
             const month = currentCalendarDate.getMonth();
             const thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-            
             document.getElementById('calendar-month-year').textContent = `${thaiMonths[month]} ${year}`;
 
             const firstDay = new Date(year, month, 1).getDay();
@@ -2374,7 +2679,7 @@
             grid.innerHTML = '';
 
             const ownerId = getTargetOwnerId();
-            const userTasks = window.tasks.filter(t => t.owner === ownerId);
+            const userTasks = ownerId ? (window.tasks || []).filter(function(t) { return t.owner === ownerId; }) : [];
 
             for (let i = 0; i < firstDay; i++) {
                 const emptyCell = document.createElement('div');
@@ -2384,14 +2689,14 @@
 
             for (let day = 1; day <= daysInMonth; day++) {
                 const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                const dayTasks = userTasks.filter(t => t.dueDate === dateStr);
+                const dayTasks = userTasks.filter(function(t) { return t.dueDate === dateStr; });
                 const isToday = dateStr === '2026-12-10';
 
                 const cell = document.createElement('div');
                 cell.className = `h-12 sm:h-14 p-1 rounded-xl border ${isToday ? 'border-blue-500 bg-blue-50/40' : 'border-slate-100 bg-white'} flex flex-col justify-between overflow-hidden`;
 
                 let tasksHtml = '';
-                dayTasks.slice(0, 2).forEach(t => {
+                dayTasks.slice(0, 2).forEach(function(t) {
                     const dotColor = t.status === 'completed' ? 'bg-emerald-500 text-emerald-800 bg-emerald-50' :
                                      t.priority === 'สูง' ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700';
                     tasksHtml += `<div class="text-[9px] leading-tight px-1 py-0.5 rounded truncate font-medium ${dotColor}">${t.title}</div>`;
@@ -2403,6 +2708,7 @@
                 cell.innerHTML = `
                     <div class="flex items-center justify-between px-0.5">
                         <span class="text-[11px] font-semibold ${isToday ? 'bg-blue-600 text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px]' : 'text-slate-700'}">${day}</span>
+                        ${dayTasks.length > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>` : ''}
                     </div>
                     <div class="space-y-0.5 overflow-hidden">${tasksHtml}</div>
                 `;
@@ -2420,39 +2726,61 @@
             renderCalendar();
         }
 
-        // --- 8. COMPACT COUPLE CHAT NOTES (SYNCED VIA BACKEND + LINE) ---
+        function buildChatAvatarHtml(senderInfo) {
+            const bgClass = senderInfo.color === 'pink' ? 'bg-pink-500' : 'bg-blue-500';
+            const initial = (senderInfo.short || (senderInfo.name ? senderInfo.name.charAt(0) : '♥')).toUpperCase();
+            if (senderInfo.avatar) {
+                return `<img src="${senderInfo.avatar}" alt="${senderInfo.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200"><div style="display:none" class="w-7 h-7 rounded-full ${bgClass} text-white text-[10px] font-bold items-center justify-center shrink-0">${initial}</div>`;
+            }
+            return `<div class="w-7 h-7 rounded-full ${bgClass} text-white text-[10px] font-bold flex items-center justify-center shrink-0">${initial}</div>`;
+        }
+
         window.renderNotes = function() {
             const container = document.getElementById('chat-messages');
+            if (!container) return;
             container.innerHTML = '';
 
-            window.notes.forEach(note => {
-                const isMe = note.sender === window.currentUser;
-                const senderInfo = window.users[note.sender] || { name: 'คู่รัก', short: '♥', avatar: '', color: 'pink' };
-                const avatarHtml = senderInfo.avatar 
-                    ? `<img src="${senderInfo.avatar}" class="w-6 h-6 rounded-full object-cover shrink-0 border border-slate-200">`
-                    : `<div class="w-6 h-6 rounded-full ${senderInfo.color === 'pink' ? 'bg-pink-500' : 'bg-blue-500'} text-white text-[10px] font-bold flex items-center justify-center shrink-0">${senderInfo.short}</div>`;
+            const meKey = normalizeEmailKey(window.currentUser);
+            const list = window.notes || [];
+
+            list.forEach(function(note, idx) {
+                const senderKey = normalizeEmailKey(note.sender);
+                const isMe = senderKey === meKey;
+                const nextNote = list[idx + 1];
+                const isLastInGroup = !nextNote || normalizeEmailKey(nextNote.sender) !== senderKey;
+                const senderInfo = window.users[note.sender] || window.users[senderKey] || {
+                    name: note.senderName || (isMe ? 'ฉัน' : 'แฟน'),
+                    short: (note.senderName || '♥').charAt(0),
+                    avatar: '',
+                    color: isMe ? 'blue' : 'pink'
+                };
+                const avatarHtml = isLastInGroup
+                    ? buildChatAvatarHtml(senderInfo)
+                    : `<div class="w-7 shrink-0"></div>`;
 
                 const wrapper = document.createElement('div');
-                wrapper.className = `flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'}`;
+                wrapper.className = `flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'} ${isLastInGroup ? 'mb-2' : 'mb-0.5'}`;
+                const isHeartOnly = note.text.trim() === '❤️';
 
                 if (isMe) {
                     wrapper.innerHTML = `
-                        <div class="flex flex-col items-end max-w-[78%]">
-                            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3 py-1.5 rounded-2xl rounded-br-sm text-xs sm:text-sm shadow-sm">
-                                ${note.text}
-                            </div>
-                            <span class="text-[9px] text-slate-400 mt-0.5">${senderInfo.name} • ${note.time}</span>
+                        <div class="flex flex-col items-end max-w-[75%]">
+                            ${isHeartOnly
+                                ? `<div class="text-2xl leading-none py-0.5 select-none">❤️</div>`
+                                : `<div class="bg-gradient-to-tr from-[#3797f0] via-[#6c5ce7] to-[#a855f7] text-white px-3.5 py-2 rounded-[22px] ${isLastInGroup ? 'rounded-br-[6px]' : ''} text-xs sm:text-[13px] leading-snug shadow-xs break-words">${note.text}</div>`
+                            }
+                            ${isLastInGroup ? `<span class="text-[9px] text-slate-400 mt-0.5 px-1">Seen • ${note.time}</span>` : ''}
                         </div>
-                        ${avatarHtml}
                     `;
                 } else {
                     wrapper.innerHTML = `
                         ${avatarHtml}
-                        <div class="flex flex-col items-start max-w-[78%]">
-                            <div class="bg-white border border-pink-100 text-slate-800 px-3 py-1.5 rounded-2xl rounded-bl-sm text-xs sm:text-sm shadow-sm">
-                                ${note.text}
-                            </div>
-                            <span class="text-[9px] text-slate-400 mt-0.5">${senderInfo.name} • ${note.time}</span>
+                        <div class="flex flex-col items-start max-w-[75%]">
+                            ${isHeartOnly
+                                ? `<div class="text-2xl leading-none py-0.5 select-none">❤️</div>`
+                                : `<div class="bg-[#efefef] text-slate-900 px-3.5 py-2 rounded-[22px] ${isLastInGroup ? 'rounded-bl-[6px]' : ''} text-xs sm:text-[13px] leading-snug break-words">${note.text}</div>`
+                            }
+                            ${isLastInGroup ? `<span class="text-[9px] text-slate-400 mt-0.5 px-1">${senderInfo.name} • ${note.time}</span>` : ''}
                         </div>
                     `;
                 }
@@ -2469,7 +2797,7 @@
             renderNotes();
 
             const webhookUrl = getActiveBackendUrl();
-            if (webhookUrl && webhookUrl.includes('script.google.com')) {
+            if (webhookUrl && webhookUrl.indexOf('script.google.com') !== -1) {
                 const senderName = window.users[noteObj.sender]?.name || 'คู่รัก';
                 const res = await callAppsScriptJsonp({
                     action: 'addNote',
@@ -2480,8 +2808,8 @@
                     time: noteObj.time,
                     message: window.notifyConfig?.enabled ? lineMsg : ''
                 }, 6500);
-                if (res && res.status === 'ok' && Array.isArray(res.notes)) {
-                    mergeNotesFromBackend(res.notes);
+                if (res && res.status === 'ok') {
+                    applyRemoteSharedState(res);
                     renderNotes();
                 }
             } else {
@@ -2523,12 +2851,20 @@
             pushChatNoteToBackendAndLine(noteObj, `💌✨ โน้ตหวานๆ จาก ${senderName} ค่า/ครับ 💕\n"${text}" 🥰`);
         }
 
-        // --- 9. TOGETHER MODE (DATES, SHARED ACTIVITIES, PHOTOS) ---
+        // --- 9. TOGETHER MODE ---
         window.renderTogetherMode = function() {
             const today = new Date('2026-12-10');
             const annivStart = new Date(window.coupleDates.anniversary);
             const diffDays = Math.floor((today - annivStart) / (1000 * 60 * 60 * 24));
             document.getElementById('days-together').textContent = `${diffDays > 0 ? diffDays : 0} วัน`;
+
+            const keys = getAllAccountKeys();
+            const uA = keys[0] ? window.users[keys[0]] : null;
+            const uB = keys[1] ? window.users[keys[1]] : null;
+            const bdayATitle = document.getElementById('bday-a-title');
+            const bdayBTitle = document.getElementById('bday-b-title');
+            if (bdayATitle) bdayATitle.innerHTML = `<i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิด${uA ? uA.name : 'ฝั่งที่ 1'}`;
+            if (bdayBTitle) bdayBTitle.innerHTML = `<i data-lucide="cake" class="w-3.5 h-3.5"></i> วันเกิด${uB ? uB.name : 'ฝั่งที่ 2'}`;
 
             document.getElementById('anniversary-countdown').textContent = `อีก ${getDaysUntilNextOccurrence(window.coupleDates.anniversary, today)} วันจะครบรอบ`;
             document.getElementById('bday-a-countdown').textContent = `อีก ${getDaysUntilNextOccurrence(window.coupleDates.bdayA, today)} วัน`;
@@ -2538,10 +2874,10 @@
 
             const listEl = document.getElementById('shared-activities-list');
             listEl.innerHTML = '';
-            const doneCount = window.sharedActivities.filter(a => a.done).length;
-            document.getElementById('shared-activity-progress').textContent = `${doneCount}/${window.sharedActivities.length} สำเร็จ`;
+            const doneCount = (window.sharedActivities || []).filter(function(a) { return a.done; }).length;
+            document.getElementById('shared-activity-progress').textContent = `${doneCount}/${(window.sharedActivities || []).length} สำเร็จ`;
 
-            window.sharedActivities.forEach(act => {
+            (window.sharedActivities || []).forEach(function(act) {
                 const item = document.createElement('div');
                 item.className = `p-3 rounded-xl border ${act.done ? 'bg-rose-50/40 border-rose-100' : 'bg-slate-50/70 border-slate-200/70'} flex items-center justify-between gap-3 transition-all`;
                 item.innerHTML = `
@@ -2558,7 +2894,7 @@
 
             const galleryEl = document.getElementById('photo-gallery-grid');
             galleryEl.innerHTML = '';
-            window.photoMemories.forEach(photo => {
+            (window.photoMemories || []).forEach(function(photo) {
                 const card = document.createElement('div');
                 card.className = 'group relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-sm';
                 card.innerHTML = `
@@ -2576,7 +2912,7 @@
                 galleryEl.appendChild(card);
             });
 
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         };
 
         function handleAddSharedActivity(e) {
@@ -2592,14 +2928,14 @@
         }
 
         function toggleSharedActivity(id) {
-            const act = window.sharedActivities.find(a => a.id === id);
+            const act = window.sharedActivities.find(function(a) { return a.id === id; });
             if (act) act.done = !act.done;
             window.syncToCloud();
             renderTogetherMode();
         }
 
         function deleteSharedActivity(id) {
-            window.sharedActivities = window.sharedActivities.filter(a => a.id !== id);
+            window.sharedActivities = window.sharedActivities.filter(function(a) { return a.id !== id; });
             window.syncToCloud();
             renderTogetherMode();
         }
@@ -2664,7 +3000,7 @@
         }
 
         function deletePhoto(id) {
-            window.photoMemories = window.photoMemories.filter(p => p.id !== id);
+            window.photoMemories = window.photoMemories.filter(function(p) { return p.id !== id; });
             window.syncToCloud();
             renderTogetherMode();
             showToast('ลบรูปภาพแล้ว');
@@ -2700,28 +3036,26 @@
             toast.className = 'bg-slate-900/95 text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2 transition-all duration-300';
             toast.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-pink-400"></i> <span>${msg}</span>`;
             container.appendChild(toast);
-            lucide.createIcons();
-            setTimeout(() => {
+            if (window.lucide) lucide.createIcons();
+            setTimeout(function() {
                 toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
+                setTimeout(function() { toast.remove(); }, 300);
             }, 3000);
         }
 
-        // Auto-sync shared notes every 15 seconds when logged in
-        setInterval(() => {
-            if (window.currentUser && !document.hidden) {
+        if (syncPollTimer) clearInterval(syncPollTimer);
+        syncPollTimer = setInterval(function() {
+            if (window.currentUser && !document.hidden && !isSyncingFromBackend) {
                 syncSharedStateFromBackend(false);
             }
-        }, 15000);
+        }, 12000);
 
-        window.addEventListener('beforeunload', () => {
+        window.addEventListener('beforeunload', function() {
             if (typeof window.saveAllLocalPersistence === 'function') {
                 window.saveAllLocalPersistence();
             }
         });
 
-        // Initialize Drop Zones, Account List & Icons on load
-        decodeShareHashPayload();
         setupKanbanDropZones();
         renderAccountList();
         if (!window.currentUser) {
@@ -2732,7 +3066,7 @@
                 }
             } catch (e) {}
         }
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
     </script>
 </body>
 </html>
