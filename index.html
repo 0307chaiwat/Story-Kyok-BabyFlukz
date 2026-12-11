@@ -1351,6 +1351,17 @@
             return keys;
         }
 
+        function getPartnerId() {
+            const currentKey = normalizeEmailKey(window.currentUser);
+            const keys = getAllAccountKeys();
+            const found = keys.find(function(k) {
+                const u = window.users[k] || {};
+                const uKey = normalizeEmailKey(u.email || k);
+                return k !== window.currentUser && uKey !== currentKey;
+            });
+            return found || null;
+        }
+
         function removeSavedAccount(uid, ev) {
             if (ev && typeof ev.stopPropagation === 'function') {
                 ev.stopPropagation();
